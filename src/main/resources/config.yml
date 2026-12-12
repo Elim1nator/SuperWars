@@ -34,41 +34,26 @@ enabledHeroes:
 - 'ScarletWitch'
 - 'Venom'
 - 'Loki'
-- 'Galactus'
-- 'Groot'
-- 'Magneto'
-- 'IceMan'
-- 'ProfessorX'
+- 'Shazam'
 defaultHero: 'CaptainAmerica'
 killBoundaryLeavers: false
 tpBoundaryLeavers: true
 armourLevel: 1
-useHeroSkins: false
-useHeroDisguises: false
+# Give each player their hero's skin while they play. On Paper this works on
+# its own; on Spigot it needs the LibsDisguises plugin. With skins on, heroes
+# don't wear their coloured armour, so the skin can be seen.
+useHeroSkins: true
+# How skins are applied: auto (Paper's own API, else LibsDisguises),
+# paper, or libsdisguises.
+skinMethod: auto
+# Show the hero's name instead of the player's: in chat and the tab list on
+# Paper, and above the head as well with LibsDisguises.
 useHeroNames: false
-heroDisguises:
-  CaptainAmerica: Hidden
-  SpiderMan: PhilTheNun
-  Thor: Pup05
-  Hulk: xfresh11
-  IronMan: baconator7
-  BatMan: CaptainKnots
-  Wolverine: purplehayes
-  GreenLantern: Xyphos1982
-  AquaMan: DildoHelmet
-  HumanTorch: Nish
-  NightCrawler: Ludologist
-  Hawkeye: atshef
-  Storm: BehindTheLens
-  Joker: shankb
-  SuperMan: daaaaaan
-  Flash: TheNooByMr
-  Deadpool: Kcin
-  ScarletWitch: Xolsom
-  Venom: Penderhighgrillz
-  Loki: TheUniquePanda
-  Galactus: JNI_Vejvoda
-  Groot: PackRedman
-  Magneto: Aidanshmaidan
-  IceMan: BaumStumpf_98
-  ProfessorX: Saps81
+# Skins to use instead of the ones in hero-skins.yml. Give a Minecraft
+# username to copy that player's current skin, or a value and signature
+# (for example from mineskin.org). Examples:
+#   Deadpool: SomePlayerName
+#   Storm:
+#     value: ewogICJ0aW1lc3RhbXAiIDog...
+#     signature: aBcD...
+heroSkins: {}

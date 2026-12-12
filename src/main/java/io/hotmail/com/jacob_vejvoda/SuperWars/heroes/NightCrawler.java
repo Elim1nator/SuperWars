@@ -15,8 +15,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Skeleton;
-import org.bukkit.entity.Skeleton.SkeletonType;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.Action;
@@ -25,6 +23,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
@@ -42,6 +41,11 @@ public class NightCrawler extends Hero {
       priority = EventPriority.NORMAL
    )
    public void onPlayerInteract(PlayerInteractEvent event) {
+      // Since 1.9 this event fires once per hand; only react to the main hand.
+      if (event.getHand() == EquipmentSlot.OFF_HAND) {
+         return;
+      }
+
       if (!event.getAction().equals(Action.PHYSICAL)) {
          final Player player = event.getPlayer();
          if (plugin.getGame(player) != null && player.getInventory().getItemInMainHand() != null) {
@@ -141,6 +145,11 @@ public class NightCrawler extends Hero {
       priority = EventPriority.NORMAL
    )
    public void onPlayerInteractEntity(PlayerInteractEntityEvent event) {
+      // Since 1.9 this event fires once per hand; only react to the main hand.
+      if (event.getHand() == EquipmentSlot.OFF_HAND) {
+         return;
+      }
+
       Player player = event.getPlayer();
       if (plugin.getGame(player) != null && player.getInventory().getItemInMainHand() != null) {
          SuperWars.Game game = plugin.getGame(player);
@@ -238,15 +247,10 @@ public class NightCrawler extends Hero {
       mobs.add(EntityType.GHAST);
       mobs.add(EntityType.MAGMA_CUBE);
       mobs.add(EntityType.ZOMBIFIED_PIGLIN);
-      mobs.add(EntityType.SKELETON);
+      mobs.add(EntityType.WITHER_SKELETON);
       int i = new Random().nextInt(mobs.size());
       EntityType et = mobs.get(i);
       Entity e = l.getWorld().spawnEntity(l, et);
-      if (e.getType().equals(EntityType.SKELETON)) {
-         Skeleton s = (Skeleton)e;
-         s.setSkeletonType(SkeletonType.WITHER);
-      }
-
       this.mobRemoveTimer(p, e);
    }
 

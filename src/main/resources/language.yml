@@ -112,24 +112,7 @@ LInfo:
   - "You can shape shift into anything,"
   - "Use a scepter that does a bunch of stuff,"
   - "Make fake versions of yourself."
-GSInfo:
-  - "Powers require energy,"
-  - "shoot beams of energy and fly,"
-  - "Can heal himself or others,"
-  - "Can teleport and make blocks go flying,"
-  - "Can create IronGolems out of nothing."
-GTInfo:
-  - "Can causes a root to shoot up hurting anyone nearby,"
-  - "Has fast healing and high armour, but moves slow,"
-  - "Shoot leafy sprigs and form a wooden shield."
-MGInfo:
-  - "Pull any blocks with iron in them to you,"
-  - "Then throw them back out at enemies,"
-  - "Make all blocks with iron go flying,"
-  - "Fly and form an iron shield."
-IMInfo:
-  - "Freeze people, make ice sword,"
-  - "Form Ice blocks underneath you,"
-  - "Build ice walls and shoot Ice spikes."
-PXInfo:
-  - "Use Telepathy to do all kinds of stuff."
+SHInfo:
+  - "Strike lightning, or shout SHAZAM,"
+  - "Super speed that can teleport you,"
+  - "You can fly."

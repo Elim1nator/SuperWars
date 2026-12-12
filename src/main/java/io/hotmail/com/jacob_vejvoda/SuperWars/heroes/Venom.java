@@ -26,6 +26,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
@@ -44,6 +45,11 @@ public class Venom extends Hero {
       priority = EventPriority.NORMAL
    )
    public void onSpideyInteract(PlayerInteractEvent event) {
+      // Since 1.9 this event fires once per hand; only react to the main hand.
+      if (event.getHand() == EquipmentSlot.OFF_HAND) {
+         return;
+      }
+
       if (!event.getAction().equals(Action.PHYSICAL)) {
          Player player = event.getPlayer();
          if (plugin.getGame(player) != null
@@ -201,6 +207,11 @@ public class Venom extends Hero {
       priority = EventPriority.HIGH
    )
    public void onPlayerInteractEntity(PlayerInteractEntityEvent e) {
+      // Since 1.9 this event fires once per hand; only react to the main hand.
+      if (e.getHand() == EquipmentSlot.OFF_HAND) {
+         return;
+      }
+
       try {
          Player player = e.getPlayer();
          if (plugin.getGame(player) != null) {

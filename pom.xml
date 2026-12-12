@@ -13,27 +13,68 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>21</maven.compiler.release>
-        <!-- Build against the Spigot API by default so nothing Paper-only sneaks in.
-             Paper-only features (native skins) live in PaperSkins and are only
-             loaded on Paper, through reflection-free class isolation. -->
         <paper.api.version>1.21.11-R0.1-SNAPSHOT</paper.api.version>
+        <spigot.api.version>1.21.11-R0.1-SNAPSHOT</spigot.api.version>
     </properties>
 
-    <repositories>
-        <repository>
-            <id>papermc</id>
-            <url>https://repo.papermc.io/repository/maven-public/</url>
-        </repository>
-    </repositories>
+    <profiles>
+        <!-- The normal build, against the Paper API. Only skins/PaperSkinBackend uses
+             Paper-only API, and it is loaded only when the server is Paper, so the
+             jar runs on Spigot too. -->
+        <profile>
+            <id>paper</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
+            <repositories>
+                <repository>
+                    <id>papermc</id>
+                    <url>https://repo.papermc.io/repository/maven-public/</url>
+                </repository>
+            </repositories>
+            <dependencies>
+                <dependency>
+                    <groupId>io.papermc.paper</groupId>
+                    <artifactId>paper-api</artifactId>
+                    <version>${paper.api.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+            </dependencies>
+        </profile>
 
-    <dependencies>
-        <dependency>
-            <groupId>io.papermc.paper</groupId>
-            <artifactId>paper-api</artifactId>
-            <version>${paper.api.version}</version>
-            <scope>provided</scope>
-        </dependency>
-    </dependencies>
+        <!-- Checks that everything but the Paper skin backend only uses the Spigot API:
+             mvn -P spigot clean compile -->
+        <profile>
+            <id>spigot</id>
+            <repositories>
+                <repository>
+                    <id>spigotmc</id>
+                    <url>https://hub.spigotmc.org/nexus/content/repositories/snapshots/</url>
+                </repository>
+            </repositories>
+            <dependencies>
+                <dependency>
+                    <groupId>org.spigotmc</groupId>
+                    <artifactId>spigot-api</artifactId>
+                    <version>${spigot.api.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <configuration>
+                            <excludes>
+                                <exclude>**/skins/PaperSkinBackend.java</exclude>
+                            </excludes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
     <build>
         <finalName>SuperWars-${project.version}</finalName>
@@ -60,9 +101,7 @@
                 <version>3.13.0</version>
                 <configuration>
                     <compilerArgs>
-                        <arg>-Xlint:deprecation</arg>
-                        <arg>-Xmaxerrs</arg>
-                        <arg>2000</arg>
+                        <arg>-Xlint:removal</arg>
                     </compilerArgs>
                 </configuration>
             </plugin>

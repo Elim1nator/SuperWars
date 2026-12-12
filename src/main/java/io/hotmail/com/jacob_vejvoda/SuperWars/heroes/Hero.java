@@ -34,7 +34,7 @@ public class Hero implements Listener {
 
    public static Entity getCart(Player p) {
       for (Entity e : p.getNearbyEntities(3.0, 3.0, 3.0)) {
-         if (e.getPassenger() != null && e.getPassenger().equals(p)) {
+         if (e.getPassengers().contains(p)) {
             return e;
          }
       }

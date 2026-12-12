@@ -18,6 +18,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
@@ -54,6 +55,11 @@ public class Thor extends Hero {
       priority = EventPriority.NORMAL
    )
    public void onThorInteract(PlayerInteractEvent event) {
+      // Since 1.9 this event fires once per hand; only react to the main hand.
+      if (event.getHand() == EquipmentSlot.OFF_HAND) {
+         return;
+      }
+
       try {
          if (event.getAction().equals(Action.PHYSICAL)) {
             return;

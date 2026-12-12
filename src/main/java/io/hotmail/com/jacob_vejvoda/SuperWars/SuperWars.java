@@ -84,6 +84,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
@@ -417,6 +418,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       priority = EventPriority.HIGH
    )
    public void onPlayerInteract(PlayerInteractEvent event) {
+      // Since 1.9 this event fires once per hand; only react to the main hand.
+      if (event.getHand() == EquipmentSlot.OFF_HAND) {
+         return;
+      }
+
       Player player = event.getPlayer();
       if (event.getAction().equals(Action.RIGHT_CLICK_BLOCK)
          && event.getClickedBlock().getState() instanceof Sign sign) {
@@ -472,6 +478,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
                player.getInventory().getItemInMainHand().getType().equals(Material.FISHING_ROD)
                   || player.getInventory().getItemInMainHand().getType().equals(Material.IRON_AXE)
                   || player.getInventory().getItemInMainHand().getType().equals(Material.IRON_SWORD)
+                  || player.getInventory().getItemInMainHand().getType().equals(Material.SHIELD)
             )) {
             repair(player.getInventory().getItemInMainHand());
          }
@@ -780,6 +787,12 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
             }
 
             try {
+               this.resetSkin(player);
+            } catch (Exception ex) {
+               this.getLogger().warning("Could not give " + player.getName() + " their own skin back: " + ex);
+            }
+
+            try {
                PreviousStuff pe = rUser.getPreviousStuff();
                Location preLock = pe.getLocation;
                int preFood = pe.getFood;
@@ -795,13 +808,12 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
                player.setFireTicks(0);
                player.setLevel(preLvl);
                player.setExp(preXP);
-               player.setHealth(preHealth);
+               player.setHealth(Math.min(preHealth, maxHealth(player)));
                player.getInventory().clear();
                player.getInventory().setContents(preInv);
                player.getInventory().setArmorContents(preAmour);
                player.updateInventory();
                player.setGameMode(pe.getGameMode);
-               this.resetSkin(player);
             } catch (Exception var15) {
             }
 
@@ -2071,6 +2083,8 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
                this.reloadConfig();
                this.reloadLang();
                this.addHeros();
+               this.skins.setup();
+               this.skins.preload();
                if (this.langFile.getString("configReload") != null) {
                   sender.sendMessage(this.langFile.getString("configReload").replace("&", "§"));
                }

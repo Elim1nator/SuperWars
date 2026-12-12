@@ -16,6 +16,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
@@ -31,6 +32,11 @@ public class Loki extends Hero {
       priority = EventPriority.NORMAL
    )
    public void onManInteract(PlayerInteractEvent e) {
+      // Since 1.9 this event fires once per hand; only react to the main hand.
+      if (e.getHand() == EquipmentSlot.OFF_HAND) {
+         return;
+      }
+
       final Player p = e.getPlayer();
       if (plugin.getGame(p) != null) {
          SuperWars.Game game = plugin.getGame(p);

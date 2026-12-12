@@ -19,6 +19,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
@@ -99,6 +100,11 @@ public class Hulk extends Hero {
       priority = EventPriority.NORMAL
    )
    public void onHulkInteract(PlayerInteractEvent event) {
+      // Since 1.9 this event fires once per hand; only react to the main hand.
+      if (event.getHand() == EquipmentSlot.OFF_HAND) {
+         return;
+      }
+
       try {
          if (event.getAction().equals(Action.PHYSICAL)) {
             return;
@@ -132,8 +138,8 @@ public class Hulk extends Hero {
 
                if (itemsAmount <= 32) {
                   Block b = event.getClickedBlock();
-                  if (!plugin.transBlocks.contains(b.getType())) {
-                     ItemStack i = new ItemStack(b.getType(), 1, b.getData());
+                  if (!plugin.transBlocks.contains(b.getType()) && b.getType().isItem() && b.getType().getHardness() >= 0.0F) {
+                     ItemStack i = new ItemStack(b.getType(), 1);
                      ItemMeta m = i.getItemMeta();
                      m.setDisplayName("Throwable Block");
                      i.setItemMeta(m);
@@ -150,7 +156,7 @@ public class Hulk extends Hero {
                && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("Throwable Block")) {
                FallingBlock block = event.getPlayer()
                   .getWorld()
-                  .spawnFallingBlock(event.getPlayer().getEyeLocation(), player.getInventory().getItemInMainHand().getType(), (byte)player.getInventory().getItemInMainHand().getDurability());
+                  .spawnFallingBlock(event.getPlayer().getEyeLocation(), player.getInventory().getItemInMainHand().getType().createBlockData());
                block.setVelocity(player.getLocation().getDirection().multiply(1.5));
                this.entityCauseDamage(player, block, 4);
                int amount = player.getInventory().getItemInMainHand().getAmount() - 1;

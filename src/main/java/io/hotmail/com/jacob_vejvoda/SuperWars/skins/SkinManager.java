@@ -6,6 +6,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -32,10 +34,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 /**
  * Gives players their hero's skin.
  *
- * <p>Skins come from the config's {@code heroSkins} section. Each hero maps to
- * either a Minecraft username, whose current skin is looked up at Mojang, or a
- * {@code value}/{@code signature} pair such as mineskin.org hands out. Looked-up
- * skins are cached in skin-cache.yml so a restart doesn't ask Mojang again.
+ * <p>A hero's skin comes from the config's {@code heroSkins} section when it
+ * names one there, else from hero-skins.yml, which ships with a signed skin for
+ * most heroes. A config entry is either a Minecraft username, whose current skin
+ * is looked up at Mojang, or a {@code value}/{@code signature} pair such as
+ * mineskin.org hands out. Looked-up skins are cached in skin-cache.yml so a
+ * restart doesn't ask Mojang again.
  *
  * <p>How the skin is put on depends on the server: Paper changes the player's
  * profile itself, Spigot needs the LibsDisguises plugin.
@@ -49,23 +53,32 @@ public final class SkinManager {
    private final Map<String, CompletableFuture<Skin>> lookups = new ConcurrentHashMap<>();
    private final File cacheFile;
    private final YamlConfiguration cacheYaml;
+   private final File defaultsFile;
+   private YamlConfiguration defaults;
    private SkinBackend backend;
 
    public SkinManager(JavaPlugin plugin) {
       this.plugin = plugin;
       this.cacheFile = new File(plugin.getDataFolder(), "skin-cache.yml");
       this.cacheYaml = YamlConfiguration.loadConfiguration(this.cacheFile);
+      this.defaultsFile = new File(plugin.getDataFolder(), "hero-skins.yml");
       this.loadCache();
    }
 
    /** Picks how skins are applied. Call on enable and after a config reload. */
    public void setup() {
+      if (!this.defaultsFile.exists()) {
+         this.plugin.saveResource("hero-skins.yml", false);
+      }
+
+      this.defaults = YamlConfiguration.loadConfiguration(this.defaultsFile);
       String method = this.config().getString("skinMethod", "auto").toLowerCase(Locale.ROOT);
       Plugin libs = Bukkit.getPluginManager().getPlugin("LibsDisguises");
       boolean libsReady = libs != null && libs.isEnabled();
       this.backend = null;
 
-      if (method.equals("libsdisguises") || (method.equals("auto") && !PaperSkinBackend.isSupported())) {
+      SkinBackend paper = method.equals("libsdisguises") ? null : paperBackend(this.plugin);
+      if (method.equals("libsdisguises") || (method.equals("auto") && paper == null)) {
          if (libsReady) {
             try {
                this.backend = new LibsDisguisesBackend(this.plugin, libs);
@@ -75,8 +88,8 @@ public final class SkinManager {
          }
       }
 
-      if (this.backend == null && !method.equals("libsdisguises") && PaperSkinBackend.isSupported()) {
-         this.backend = new PaperSkinBackend(this.plugin);
+      if (this.backend == null && paper != null) {
+         this.backend = paper;
       }
 
       if (this.backend != null) {
@@ -86,13 +99,34 @@ public final class SkinManager {
       }
    }
 
+   /**
+    * The Paper backend, or null on servers without Paper's profile API. Loaded by
+    * name so that on Spigot no Paper-only class is ever linked.
+    */
+   private static SkinBackend paperBackend(JavaPlugin plugin) {
+      try {
+         Class<?> type = Class.forName(SkinManager.class.getPackageName() + ".PaperSkinBackend");
+         Method supported = type.getDeclaredMethod("isSupported");
+         supported.setAccessible(true);
+         if (!(Boolean)supported.invoke(null)) {
+            return null;
+         }
+
+         Constructor<?> create = type.getDeclaredConstructor(Plugin.class);
+         create.setAccessible(true);
+         return (SkinBackend)create.newInstance(plugin);
+      } catch (ReflectiveOperationException | LinkageError ex) {
+         return null;
+      }
+   }
+
    private FileConfiguration config() {
       return this.plugin.getConfig();
    }
 
-   /** Whether hero skins are switched on in the config (old name: useHeroDisguises). */
+   /** Whether hero skins are switched on in the config. */
    public boolean enabled() {
-      return this.config().getBoolean("useHeroSkins", false) || this.config().getBoolean("useHeroDisguises", false);
+      return this.config().getBoolean("useHeroSkins", true);
    }
 
    /** Whether players currently get hero skins, so their armour is left off. */
@@ -149,8 +183,9 @@ public final class SkinManager {
    /** Finds the hero's skin, from config, cache or Mojang, and hands it over on the main thread (null if none). */
    public void heroSkin(String hero, Consumer<Skin> callback) {
       ConfigurationSection skins = this.config().getConfigurationSection("heroSkins");
-      if (skins == null) {
-         skins = this.config().getConfigurationSection("heroDisguises");
+      if (skins == null || !skins.contains(hero)) {
+         // Nothing in config.yml: use the skin shipped in hero-skins.yml, if there is one.
+         skins = this.defaults;
       }
 
       if (skins == null || !skins.contains(hero)) {
@@ -162,7 +197,7 @@ public final class SkinManager {
          ConfigurationSection s = skins.getConfigurationSection(hero);
          Skin skin = new Skin(s.getString("value"), s.getString("signature"));
          if (!skin.isValid()) {
-            this.plugin.getLogger().warning("heroSkins." + hero + " needs both a value and a signature.");
+            this.plugin.getLogger().warning("The skin for " + hero + " needs both a value and a signature.");
             skin = null;
          }
 

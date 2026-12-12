@@ -25,6 +25,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -63,6 +64,11 @@ public class ScarletWitch extends Hero {
       priority = EventPriority.NORMAL
    )
    public void onPlayerInteract(PlayerInteractEvent event) {
+      // Since 1.9 this event fires once per hand; only react to the main hand.
+      if (event.getHand() == EquipmentSlot.OFF_HAND) {
+         return;
+      }
+
       if (!event.getAction().equals(Action.PHYSICAL)) {
          Player player = event.getPlayer();
          if (plugin.getGame(player) != null) {
@@ -201,7 +207,7 @@ public class ScarletWitch extends Hero {
    public void hexEffect(final Item i, ArrayList<UUID> dList, final boolean orb) {
       if (!i.isDead()) {
          if (orb) {
-            i.getLocation().getWorld().playEffect(i.getLocation(), Effect.STEP_SOUND, 152);
+            i.getLocation().getWorld().playEffect(i.getLocation(), Effect.STEP_SOUND, Material.REDSTONE_BLOCK);
          } else {
             plugin.displayParticles("REDSTONE_DUST", i.getLocation(), 0.0, 3);
          }

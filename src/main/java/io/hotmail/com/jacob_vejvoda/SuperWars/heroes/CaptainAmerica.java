@@ -4,6 +4,9 @@ import io.hotmail.com.jacob_vejvoda.SuperWars.SuperWars;
 import io.hotmail.com.jacob_vejvoda.SuperWars.User;
 import java.util.ArrayList;
 import org.bukkit.Bukkit;
+import org.bukkit.DyeColor;
+import org.bukkit.block.banner.Pattern;
+import org.bukkit.block.banner.PatternType;
 import org.bukkit.Effect;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -21,8 +24,10 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.ShieldMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
@@ -65,6 +70,11 @@ public class CaptainAmerica extends Hero {
       priority = EventPriority.NORMAL
    )
    public void onCaptianInteract(PlayerInteractEvent event) {
+      // Since 1.9 this event fires once per hand; only react to the main hand.
+      if (event.getHand() == EquipmentSlot.OFF_HAND) {
+         return;
+      }
+
       if (!event.getAction().equals(Action.PHYSICAL)) {
          final Player player = event.getPlayer();
          if (plugin.getGame(player) != null) {
@@ -145,7 +155,7 @@ public class CaptainAmerica extends Hero {
                               60L
                            );
                      }
-                  } else if (item.getType().equals(Material.IRON_SWORD)
+                  } else if (item.getType().equals(Material.SHIELD)
                      && name.contains("§9Captain America's Shield")
                      && !user.isCooling()
                      && event.getAction().equals(Action.LEFT_CLICK_AIR)
@@ -213,7 +223,7 @@ public class CaptainAmerica extends Hero {
                String aHero = plugin.getHero(attacker);
                if (aHero.equals("CaptainAmerica") && game.getStarted) {
                   ItemStack aItem = attacker.getInventory().getItemInMainHand();
-                  if (aItem.getType().equals(Material.IRON_SWORD) && aItem.getItemMeta().getDisplayName().equals("§9Captain America's Shield")) {
+                  if (aItem.getType().equals(Material.SHIELD) && aItem.getItemMeta().getDisplayName().equals("§9Captain America's Shield")) {
                      event.setDamage(3.5);
                      eVictim.setVelocity(attacker.getLocation().getDirection().multiply(1.5));
                   }
@@ -240,7 +250,7 @@ public class CaptainAmerica extends Hero {
 
                if (user.getHero().equals("CaptainAmerica") && game.getStarted) {
                   ItemStack vItem = player.getInventory().getItemInMainHand();
-                  if (vItem.getType().equals(Material.IRON_SWORD)
+                  if (vItem.getType().equals(Material.SHIELD)
                      && vItem.getItemMeta().getDisplayName().equals("§9Captain America's Shield")
                      && player.isBlocking()) {
                      event.setDamage(0.0);
@@ -293,8 +303,13 @@ public class CaptainAmerica extends Hero {
    }
 
    public ItemStack getShield() {
-      ItemStack shield = new ItemStack(Material.IRON_SWORD);
-      ItemMeta meta = shield.getItemMeta();
+      // A real shield since swords can no longer block (1.9+). Painted in the Captain's colours.
+      ItemStack shield = new ItemStack(Material.SHIELD);
+      ShieldMeta meta = (ShieldMeta)shield.getItemMeta();
+      meta.setBaseColor(DyeColor.RED);
+      meta.addPattern(new Pattern(DyeColor.WHITE, PatternType.CIRCLE));
+      meta.addPattern(new Pattern(DyeColor.BLUE, PatternType.FLOWER));
+      meta.setUnbreakable(true);
       meta.setDisplayName("§9Captain America's Shield");
       ArrayList<String> loreList = new ArrayList<>();
       loreList.add("§8Sneak-left click to throw shield");

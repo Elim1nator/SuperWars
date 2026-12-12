@@ -12,50 +12,66 @@ import org.bukkit.inventory.ItemStack;
  * them onto the Bukkit {@link Particle} API, which works on Spigot and Paper.
  */
 public enum ParticleEffects {
-   BIG_EXPLODE(Particle.EXPLOSION_EMITTER),
-   BLOCK_CRACK(Particle.BLOCK),
-   BLOCK_DUST(Particle.BLOCK),
-   BUBBLES(Particle.BUBBLE),
-   CLOUD(Particle.CLOUD),
-   CRITICALS(Particle.CRIT),
-   ENCHANT_CRITS(Particle.ENCHANTED_HIT),
-   ENCHANTS(Particle.ENCHANT),
-   ENDER(Particle.PORTAL),
-   EXPLODE(Particle.POOF),
-   FLAME(Particle.FLAME),
-   FIREWORKS(Particle.FIREWORK),
-   HAPPY(Particle.HAPPY_VILLAGER),
-   HEARTS(Particle.HEART),
-   ITEM_CRACK(Particle.ITEM),
-   INVIS_SWIRL(Particle.ENTITY_EFFECT),
-   LARGE_EXPLODE(Particle.EXPLOSION),
-   LARGE_SMOKE(Particle.LARGE_SMOKE),
-   LAVA_SPARK(Particle.LAVA),
-   LAVA(Particle.DRIPPING_LAVA),
-   MOB_APPEARANCE(Particle.ELDER_GUARDIAN),
-   NOTES(Particle.NOTE),
-   REDSTONE_DUST(Particle.DUST),
-   SLIME(Particle.ITEM_SLIME),
-   SMOKE(Particle.SMOKE),
-   SNOW(Particle.ITEM_SNOWBALL),
-   SNOWBALL(Particle.ITEM_SNOWBALL),
-   SPLASH(Particle.INSTANT_EFFECT),
-   SUSPEND(Particle.UNDERWATER),
-   SWIRL(Particle.ENTITY_EFFECT),
-   WHITE_SWIRL(Particle.EFFECT),
-   THUNDERCLOUD(Particle.ANGRY_VILLAGER),
-   TOWN_AURA(Particle.MYCELIUM),
-   VOID(Particle.UNDERWATER),
-   WATER_SPLASH(Particle.SPLASH),
-   WATER(Particle.DRIPPING_WATER),
-   WATER_DROP(Particle.RAIN),
-   WATER_WAKE(Particle.FISHING),
-   WITCH_MAGIC(Particle.WITCH);
+   BIG_EXPLODE("EXPLOSION_EMITTER"),
+   BLOCK_CRACK("BLOCK"),
+   BLOCK_DUST("BLOCK"),
+   BUBBLES("BUBBLE"),
+   CLOUD("CLOUD"),
+   CRITICALS("CRIT"),
+   ENCHANT_CRITS("ENCHANTED_HIT"),
+   ENCHANTS("ENCHANT"),
+   ENDER("PORTAL"),
+   EXPLODE("POOF"),
+   FLAME("FLAME"),
+   FIREWORKS("FIREWORK"),
+   HAPPY("HAPPY_VILLAGER"),
+   HEARTS("HEART"),
+   ITEM_CRACK("ITEM"),
+   INVIS_SWIRL("ENTITY_EFFECT"),
+   LARGE_EXPLODE("EXPLOSION"),
+   LARGE_SMOKE("LARGE_SMOKE"),
+   LAVA_SPARK("LAVA"),
+   LAVA("DRIPPING_LAVA"),
+   MOB_APPEARANCE("ELDER_GUARDIAN"),
+   NOTES("NOTE"),
+   REDSTONE_DUST("DUST"),
+   SLIME("ITEM_SLIME"),
+   SMOKE("SMOKE"),
+   SNOW("ITEM_SNOWBALL", "SNOWFLAKE"),
+   SNOWBALL("ITEM_SNOWBALL", "SNOWFLAKE"),
+   SPLASH("INSTANT_EFFECT"),
+   SUSPEND("UNDERWATER"),
+   SWIRL("ENTITY_EFFECT"),
+   WHITE_SWIRL("EFFECT"),
+   THUNDERCLOUD("ANGRY_VILLAGER"),
+   TOWN_AURA("MYCELIUM"),
+   VOID("UNDERWATER"),
+   WATER_SPLASH("SPLASH"),
+   WATER("DRIPPING_WATER"),
+   WATER_DROP("RAIN"),
+   WATER_WAKE("FISHING"),
+   WITCH_MAGIC("WITCH");
 
+   /** Null when this server has none of the candidate particles. */
    private final Particle particle;
 
-   ParticleEffects(Particle particle) {
-      this.particle = particle;
+   /**
+    * Particles are looked up by name, newest name first, so a particle that a
+    * later Minecraft version renames or drops only disables that one effect
+    * instead of failing to load the whole enum.
+    */
+   ParticleEffects(String... names) {
+      Particle found = null;
+      for (String name : names) {
+         try {
+            found = Particle.valueOf(name);
+            break;
+         } catch (IllegalArgumentException ex) {
+            // Not on this server version; try the next name.
+         }
+      }
+
+      this.particle = found;
    }
 
    public Particle getParticle() {
@@ -82,7 +98,7 @@ public enum ParticleEffects {
    }
 
    public static void sendToLocation(ParticleEffects effect, Location location, float offsetX, float offsetY, float offsetZ, float speed, int count) {
-      if (location == null || location.getWorld() == null) {
+      if (effect.particle == null || location == null || location.getWorld() == null) {
          return;
       }
 

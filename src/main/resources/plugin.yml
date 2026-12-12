@@ -1,13 +1,47 @@
 name: SuperWars
 main: io.hotmail.com.jacob_vejvoda.SuperWars.SuperWars
-version: 1.9
-softdepend: [LibsDisguises, HeroPack1]
+version: '${project.version}'
+api-version: '1.21'
+softdepend: [LibsDisguises, Vault]
 author: Eliminator
-website: "http://dev.bukkit.org/bukkit-plugins/superwars"
+description: Super hero battle arenas.
+website: "https://github.com/Elim1nator/SuperWars"
 
 commands:
   superwars:
     aliases: [sw]
     description: This is the base SuperWars command.
-    usage: /<command>
+    usage: /<command> help
+
+permissions:
+  superwars.play.commands:
+    description: Join and leave games (/sw join, /sw leave, /sw stuff).
     default: true
+  superwars.op.commands:
+    description: Create, delete and run games, reload the config and make others heroes.
+    default: op
+  superwars.heroes:
+    description: Lets the player be any hero.
+    default: true
+    children:
+      superwars.CaptainAmerica.hero: true
+      superwars.SpiderMan.hero: true
+      superwars.Thor.hero: true
+      superwars.Hulk.hero: true
+      superwars.IronMan.hero: true
+      superwars.BatMan.hero: true
+      superwars.Wolverine.hero: true
+      superwars.GreenLantern.hero: true
+      superwars.AquaMan.hero: true
+      superwars.HumanTorch.hero: true
+      superwars.NightCrawler.hero: true
+      superwars.Hawkeye.hero: true
+      superwars.Storm.hero: true
+      superwars.Joker.hero: true
+      superwars.SuperMan.hero: true
+      superwars.Flash.hero: true
+      superwars.Deadpool.hero: true
+      superwars.ScarletWitch.hero: true
+      superwars.Venom.hero: true
+      superwars.Loki.hero: true
+      superwars.Shazam.hero: true

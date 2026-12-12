@@ -1,0 +1,13 @@
+name: SuperWars
+main: io.hotmail.com.jacob_vejvoda.SuperWars.SuperWars
+version: 1.9
+softdepend: [LibsDisguises, HeroPack1]
+author: Eliminator
+website: "http://dev.bukkit.org/bukkit-plugins/superwars"
+
+commands:
+  superwars:
+    aliases: [sw]
+    description: This is the base SuperWars command.
+    usage: /<command>
+    default: true

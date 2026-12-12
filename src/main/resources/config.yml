@@ -1,0 +1,74 @@
+portalCoolTime: 10
+enableBossBar: false
+enableMoneyRewards: false
+rewardAmount: 100
+enableChat: true
+chatFormat: "&f<&6<hero> &r<player>&f>&r <message>"
+enableMenu: true
+defaultLobbyTime: 60
+defaultGameTime: 660
+defaultLives: 1
+useDedicatedMode: false
+maxPlayers: 12
+bossBarSettings:
+  defaultColor: BLUE
+  defaultStyle: SEGMENTED_6
+enabledHeroes:
+- 'CaptainAmerica'
+- 'SpiderMan'
+- 'Thor'
+- 'Hulk'
+- 'IronMan'
+- 'BatMan'
+- 'Wolverine'
+- 'GreenLantern'
+- 'AquaMan'
+- 'HumanTorch'
+- 'NightCrawler'
+- 'Hawkeye'
+- 'Storm'
+- 'Joker'
+- 'SuperMan'
+- 'Flash'
+- 'Deadpool'
+- 'ScarletWitch'
+- 'Venom'
+- 'Loki'
+- 'Galactus'
+- 'Groot'
+- 'Magneto'
+- 'IceMan'
+- 'ProfessorX'
+defaultHero: 'CaptainAmerica'
+killBoundaryLeavers: false
+tpBoundaryLeavers: true
+armourLevel: 1
+useHeroSkins: false
+useHeroDisguises: false
+useHeroNames: false
+heroDisguises:
+  CaptainAmerica: Hidden
+  SpiderMan: PhilTheNun
+  Thor: Pup05
+  Hulk: xfresh11
+  IronMan: baconator7
+  BatMan: CaptainKnots
+  Wolverine: purplehayes
+  GreenLantern: Xyphos1982
+  AquaMan: DildoHelmet
+  HumanTorch: Nish
+  NightCrawler: Ludologist
+  Hawkeye: atshef
+  Storm: BehindTheLens
+  Joker: shankb
+  SuperMan: daaaaaan
+  Flash: TheNooByMr
+  Deadpool: Kcin
+  ScarletWitch: Xolsom
+  Venom: Penderhighgrillz
+  Loki: TheUniquePanda
+  Galactus: JNI_Vejvoda
+  Groot: PackRedman
+  Magneto: Aidanshmaidan
+  IceMan: BaumStumpf_98
+  ProfessorX: Saps81

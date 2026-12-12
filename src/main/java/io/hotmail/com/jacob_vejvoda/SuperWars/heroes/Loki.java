@@ -72,6 +72,11 @@ public class Loki extends Hero {
                               @Override
                               public void run() {
                                  try {
+                                    // Only re-arm if the player is still Loki in the same game.
+                                    if (!Loki.plugin.isHero(p, "Loki")) {
+                                       return;
+                                    }
+
                                     Loki.plugin.giveItems(p, user.getHero(), true, -1);
                                  } catch (Exception var2) {
                                  }

@@ -756,6 +756,14 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
             }
          }
 
+         if (g == null) {
+            if (showMsg && this.langFile.getString("notInGame") != null) {
+               player.sendMessage(this.langFile.getString("notInGame").replace("&", "§"));
+            }
+
+            return;
+         }
+
          if (g.getMapBackUp == null && !g.getGameName.contains("#NOTGAME#")) {
             if (!g.getWantToLeaveList.contains(player)) {
                g.setWantsToLeave(player);
@@ -1173,7 +1181,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          player.getInventory().addItem(new ItemStack[]{AquaMan.getTrident()});
          player.getInventory().addItem(new ItemStack[]{AquaMan.getWater()});
          player.getInventory().addItem(new ItemStack[]{AquaMan.getFish()});
-         player.getInventory().addItem(new ItemStack[]{new ItemStack(Material.WATER, 10)});
+         player.getInventory().addItem(new ItemStack[]{AquaMan.getWaterAmmo(10)});
          player.getInventory().addItem(new ItemStack[]{compass});
          Color aquaYellow = Color.fromRGB(200, 180, 0);
          Color aquaGreen = Color.fromRGB(0, 30, 80);
@@ -1854,6 +1862,21 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       }
    }
 
+   /** True if the player is online and currently playing the given hero in a started game. */
+   public boolean isHero(Player player, String hero) {
+      if (player == null || !player.isOnline()) {
+         return false;
+      }
+
+      SuperWars.Game game = this.getGame(player);
+      if (game == null || !game.getStarted) {
+         return false;
+      }
+
+      int index = this.getIndex(player);
+      return index >= 0 && game.getPlayerList.get(index).getHero().equals(hero);
+   }
+
    public int getIndex(Player player) {
       SuperWars.Game game = this.getGame(player);
 
@@ -1993,7 +2016,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       } else {
          ArrayList<Location> ll = this.getArea(l, radius, 0.2);
 
-         for (int i = 0; i < amount; i++) {
+         for (int i = 0; i < amount && !ll.isEmpty(); i++) {
             int index = new Random().nextInt(ll.size());
             ParticleEffects.sendToLocation(ParticleEffects.valueOf(effect), ll.get(index), 0.0F, 0.0F, 0.0F, speed, 1);
             ll.remove(index);

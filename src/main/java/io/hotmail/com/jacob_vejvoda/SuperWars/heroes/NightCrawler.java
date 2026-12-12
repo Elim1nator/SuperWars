@@ -191,6 +191,10 @@ public class NightCrawler extends Hero {
             Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(plugin, new Runnable() {
                @Override
                public void run() {
+                  if (!NightCrawler.plugin.isHero(p, "NightCrawler")) {
+                     return;
+                  }
+
                   SuperWars.Game game = NightCrawler.plugin.getGame(p);
                   User user = game.getPlayerList.get(NightCrawler.plugin.getIndex(p));
                   NightCrawler.plugin.giveItems(p, user.getHero(), true, -1);

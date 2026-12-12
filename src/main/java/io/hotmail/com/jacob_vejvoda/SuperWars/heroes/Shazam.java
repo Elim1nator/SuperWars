@@ -120,7 +120,7 @@ public class Shazam extends Hero {
                            @Override
                            public void run() {
                               try {
-                                 if (Shazam.plugin.getGame(player) != null) {
+                                 if (Shazam.plugin.isHero(player, "Shazam")) {
                                     player.getInventory().addItem(new ItemStack[]{Shazam.this.getSpeed()});
                                  }
                               } catch (Exception var2) {
@@ -134,7 +134,7 @@ public class Shazam extends Hero {
                            @Override
                            public void run() {
                               try {
-                                 if (Shazam.plugin.getGame(player) != null) {
+                                 if (Shazam.plugin.isHero(player, "Shazam")) {
                                     player.getInventory().addItem(new ItemStack[]{Shazam.this.getSpeed()});
                                  }
                               } catch (Exception var2) {

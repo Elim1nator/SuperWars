@@ -280,6 +280,10 @@ public class HumanTorch extends Hero {
                }
             }, 5L);
          } else {
+            if (!plugin.isHero(p, "HumanTorch")) {
+               return;
+            }
+
             plugin.giveItems(p, "HumanTorch", true, 1);
             p.updateInventory();
             p.setAllowFlight(false);

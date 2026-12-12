@@ -110,7 +110,9 @@ public class Joker extends Hero {
                            @Override
                            public void run() {
                               try {
-                                 player.getInventory().addItem(new ItemStack[]{Joker.this.getExplosive()});
+                                 if (Joker.plugin.isHero(player, "Joker")) {
+                                    player.getInventory().addItem(new ItemStack[]{Joker.this.getExplosive()});
+                                 }
                               } catch (Exception var2) {
                               }
                            }

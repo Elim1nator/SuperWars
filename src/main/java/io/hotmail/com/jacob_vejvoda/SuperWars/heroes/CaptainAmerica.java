@@ -184,7 +184,9 @@ public class CaptainAmerica extends Hero {
                               dropped.remove();
                               ex.getWorld().createExplosion(ex, 2.0F);
                               player.playSound(player.getLocation(), Sound.BLOCK_WOOL_BREAK, 1.0F, 2.0F);
-                              player.getInventory().addItem(new ItemStack[]{CaptainAmerica.this.getShield()});
+                              if (CaptainAmerica.plugin.isHero(player, "CaptainAmerica")) {
+                                 player.getInventory().addItem(new ItemStack[]{CaptainAmerica.this.getShield()});
+                              }
                            } catch (Exception var2) {
                            }
                         }

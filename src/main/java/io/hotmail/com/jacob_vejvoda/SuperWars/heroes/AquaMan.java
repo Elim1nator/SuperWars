@@ -335,7 +335,11 @@ public class AquaMan extends Hero {
 
    /** Absorbed water, carried as ammo for the water powers. Water itself is no longer an item. */
    public static ItemStack getWaterAmmo() {
-      ItemStack water = new ItemStack(Material.PRISMARINE_CRYSTALS);
+      return getWaterAmmo(1);
+   }
+
+   public static ItemStack getWaterAmmo(int amount) {
+      ItemStack water = new ItemStack(Material.PRISMARINE_CRYSTALS, amount);
       ItemMeta meta = water.getItemMeta();
       meta.setDisplayName("§bWater");
       water.setItemMeta(meta);

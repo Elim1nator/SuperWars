@@ -180,7 +180,7 @@ public class SuperMan extends Hero {
                         @Override
                         public void run() {
                            try {
-                              if (SuperMan.plugin.getGame(player) != null) {
+                              if (SuperMan.plugin.isHero(player, "SuperMan")) {
                                  player.getInventory().addItem(new ItemStack[]{SuperMan.this.getSpeed()});
                               }
                            } catch (Exception var2) {

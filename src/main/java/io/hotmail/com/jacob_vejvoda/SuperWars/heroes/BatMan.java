@@ -439,7 +439,9 @@ public class BatMan extends Hero {
                   Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(plugin, new Runnable() {
                      @Override
                      public void run() {
-                        BatMan.plugin.giveItems(player, user.getHero(), true, -1);
+                        if (BatMan.plugin.isHero(player, "BatMan")) {
+                           BatMan.plugin.giveItems(player, user.getHero(), true, -1);
+                        }
                      }
                   }, 200L);
                }

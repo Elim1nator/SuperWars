@@ -44,7 +44,7 @@ public class NightCrawler extends Hero {
    public void onPlayerInteract(PlayerInteractEvent event) {
       if (!event.getAction().equals(Action.PHYSICAL)) {
          final Player player = event.getPlayer();
-         if (plugin.getGame(player) != null && player.getItemInHand() != null) {
+         if (plugin.getGame(player) != null && player.getInventory().getItemInMainHand() != null) {
             SuperWars.Game game = plugin.getGame(player);
             String hero = plugin.getHero(player);
             if (hero.equals("NightCrawler") && game.getStarted) {
@@ -55,22 +55,22 @@ public class NightCrawler extends Hero {
                   if (!user.isJumping()) {
                      Location l = player.getTargetBlock(null, 200).getLocation();
                      boolean cool = false;
-                     if (player.getItemInHand().getType().equals(Material.ENDER_PEARL)
-                        && player.getItemInHand().getItemMeta().getDisplayName().contains("§7Self Teleport Control")) {
+                     if (player.getInventory().getItemInMainHand().getType().equals(Material.ENDER_PEARL)
+                        && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().contains("§7Self Teleport Control")) {
                         User userCool = null;
                         if (event.getAction().equals(Action.RIGHT_CLICK_AIR) || event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
                            this.tpUp(player, 5);
                            user.setString("make");
                            cool = true;
                         } else if ((event.getAction().equals(Action.LEFT_CLICK_AIR) || event.getAction().equals(Action.LEFT_CLICK_BLOCK))
-                           && !l.getBlock().getType().equals(Material.AIR)) {
+                           && !l.getBlock().getType().isAir()) {
                            l.setY(l.getY() + 2.0);
                            this.tpSpot(player, l);
                            user.setString("remove");
                            cool = true;
                         }
-                     } else if (player.getItemInHand().getType().equals(Material.EYE_OF_ENDER)
-                        && player.getItemInHand().getItemMeta().getDisplayName().contains("§7All Teleport Control")) {
+                     } else if (player.getInventory().getItemInMainHand().getType().equals(Material.ENDER_EYE)
+                        && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().contains("§7All Teleport Control")) {
                         User userCool = null;
                         if (player.isSneaking() && !user.isCooling()) {
                            if (!event.getAction().equals(Action.RIGHT_CLICK_AIR) && !event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
@@ -93,7 +93,7 @@ public class NightCrawler extends Hero {
                            }
                         } else if (!event.getAction().equals(Action.RIGHT_CLICK_AIR) && !event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
                            if ((event.getAction().equals(Action.LEFT_CLICK_AIR) || event.getAction().equals(Action.LEFT_CLICK_BLOCK))
-                              && !l.getBlock().getType().equals(Material.AIR)) {
+                              && !l.getBlock().getType().isAir()) {
                               l.setY(l.getY() + 2.0);
 
                               for (Entity e : player.getNearbyEntities(3.0, 3.0, 3.0)) {
@@ -142,13 +142,13 @@ public class NightCrawler extends Hero {
    )
    public void onPlayerInteractEntity(PlayerInteractEntityEvent event) {
       Player player = event.getPlayer();
-      if (plugin.getGame(player) != null && player.getItemInHand() != null) {
+      if (plugin.getGame(player) != null && player.getInventory().getItemInMainHand() != null) {
          SuperWars.Game game = plugin.getGame(player);
          String hero = plugin.getHero(player);
          if (hero.equals("NightCrawler") && game.getStarted) {
             try {
-               if (player.getItemInHand().getType().equals(Material.ARROW) && player.getItemInHand().getItemMeta().getDisplayName().contains("§7Spiked Tail")) {
-                  player.setItemInHand(null);
+               if (player.getInventory().getItemInMainHand().getType().equals(Material.ARROW) && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().contains("§7Spiked Tail")) {
+                  player.getInventory().setItemInMainHand(null);
                   Entity grabbed = event.getRightClicked();
                   this.grab(player, grabbed, 2.0);
                }
@@ -204,7 +204,7 @@ public class NightCrawler extends Hero {
          plugin.displayParticles("ENDER", e.getLocation(), 1.0, 15);
       }
 
-      e.getWorld().playSound(l, Sound.ENTITY_ENDERMEN_TELEPORT, 1.0F, 2.0F);
+      e.getWorld().playSound(l, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0F, 2.0F);
       e.teleport(l);
    }
 
@@ -221,7 +221,7 @@ public class NightCrawler extends Hero {
       }
 
       Location l = e.getLocation();
-      e.getWorld().playSound(l, Sound.ENTITY_ENDERMEN_TELEPORT, 1.0F, 2.0F);
+      e.getWorld().playSound(l, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0F, 2.0F);
       int max = min + 10;
       int hight = new Random().nextInt(max - min + 1) + min;
       l.setY(l.getY() + hight);
@@ -237,7 +237,7 @@ public class NightCrawler extends Hero {
       mobs.add(EntityType.BLAZE);
       mobs.add(EntityType.GHAST);
       mobs.add(EntityType.MAGMA_CUBE);
-      mobs.add(EntityType.PIG_ZOMBIE);
+      mobs.add(EntityType.ZOMBIFIED_PIGLIN);
       mobs.add(EntityType.SKELETON);
       int i = new Random().nextInt(mobs.size());
       EntityType et = mobs.get(i);
@@ -276,7 +276,7 @@ public class NightCrawler extends Hero {
             if (plugin.getGame(attacker) != null) {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
-               if (aHero.equals("NightCrawler") && game.getStarted && attacker.getItemInHand().getType().equals(Material.ARROW)) {
+               if (aHero.equals("NightCrawler") && game.getStarted && attacker.getInventory().getItemInMainHand().getType().equals(Material.ARROW)) {
                   event.setDamage(3.5);
                }
             }
@@ -325,7 +325,7 @@ public class NightCrawler extends Hero {
    }
 
    public ItemStack getTP2() {
-      ItemStack web = new ItemStack(Material.EYE_OF_ENDER);
+      ItemStack web = new ItemStack(Material.ENDER_EYE);
       ItemMeta meta = web.getItemMeta();
       meta.setDisplayName("§7All Teleport Control");
       ArrayList<String> loreList = new ArrayList<>();
@@ -350,8 +350,8 @@ public class NightCrawler extends Hero {
       SuperWars.Game game = plugin.getGame(player);
       if (game.getStarted) {
          player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 4), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(3.0 * plugin.getArmour())), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 3), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(3.0 * plugin.getArmour())), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 3), true);
          player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, 220, 1), true);
       }
    }

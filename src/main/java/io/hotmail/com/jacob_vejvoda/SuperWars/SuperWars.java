@@ -3,11 +3,6 @@ package io.hotmail.com.jacob_vejvoda.SuperWars;
 import com.google.common.io.ByteArrayDataInput;
 import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
-import io.hotmail.com.jacob_vejvoda.HeroPack1.Heroes.Galactus;
-import io.hotmail.com.jacob_vejvoda.HeroPack1.Heroes.Groot;
-import io.hotmail.com.jacob_vejvoda.HeroPack1.Heroes.IceMan;
-import io.hotmail.com.jacob_vejvoda.HeroPack1.Heroes.Magneto;
-import io.hotmail.com.jacob_vejvoda.HeroPack1.Heroes.ProfessorX;
 import io.hotmail.com.jacob_vejvoda.SuperWars.heroes.AquaMan;
 import io.hotmail.com.jacob_vejvoda.SuperWars.heroes.BatMan;
 import io.hotmail.com.jacob_vejvoda.SuperWars.heroes.CaptainAmerica;
@@ -30,34 +25,43 @@ import io.hotmail.com.jacob_vejvoda.SuperWars.heroes.SuperMan;
 import io.hotmail.com.jacob_vejvoda.SuperWars.heroes.Thor;
 import io.hotmail.com.jacob_vejvoda.SuperWars.heroes.Venom;
 import io.hotmail.com.jacob_vejvoda.SuperWars.heroes.Wolverine;
+import io.hotmail.com.jacob_vejvoda.SuperWars.skins.SkinManager;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.Map.Entry;
-import me.libraryaddict.disguise.DisguiseAPI;
-import me.libraryaddict.disguise.disguisetypes.PlayerDisguise;
-import net.milkbowl.vault.economy.Economy;
-import net.minecraft.server.v1_9_R1.PacketPlayInClientCommand;
-import net.minecraft.server.v1_9_R1.PacketPlayInClientCommand.EnumClientCommand;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.Tag;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.sign.Side;
+import org.bukkit.block.sign.SignSide;
 import org.bukkit.boss.BossBar;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.craftbukkit.v1_9_R1.entity.CraftPlayer;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Damageable;
 import org.bukkit.entity.Entity;
@@ -71,18 +75,19 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerPickupItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -118,8 +123,12 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
    public ArrayList<SuperWars.Game> gameList = new ArrayList<>();
    HashMap<String, SuperWars.GameMaker> gameMakerMap = new HashMap<>();
    ArrayList<String> heroList = new ArrayList<>();
-   public ArrayList<Integer> transBlocks = new ArrayList<>();
-   public Economy eco;
+   public Set<Material> transBlocks = EnumSet.noneOf(Material.class);
+   /** Vault's Economy service, when Vault is installed. Held as Object so Vault stays optional. */
+   private Object eco;
+   private Class<?> ecoClass;
+   public SkinManager skins;
+   private NamespacedKey heroKey;
    File langYML = new File(this.getDataFolder(), "language.yml");
    public YamlConfiguration langFile = YamlConfiguration.loadConfiguration(this.langYML);
    public ArrayList<String> climbHeros = new ArrayList<>();
@@ -177,15 +186,16 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.saveDefaultConfig();
       }
 
-      try {
-         Metrics metrics = new Metrics(this);
-         metrics.start();
-      } catch (IOException var3) {
-      }
+      this.heroKey = new NamespacedKey(this, "hero");
 
       if (!new File(this.getDataFolder(), "language.yml").exists()) {
          this.saveDefaultLang();
       }
+
+      this.reloadLang();
+      // Fill in settings added since an older config.yml was written.
+      this.getConfig().options().copyDefaults(true);
+      this.saveConfig();
 
       if (!this.saveYML.exists()) {
          try {
@@ -203,17 +213,42 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
 
       this.setupEconomy();
       this.defineTransBlocks();
-      this.updateSigns();
       this.addHeros();
+      this.skins = new SkinManager(this);
+      // Wait one tick so plugins that load after us (LibsDisguises) are enabled before we look for them.
+      Bukkit.getScheduler().runTask(this, () -> {
+         this.skins.setup();
+         this.skins.preload();
+      });
+      this.updateSigns();
    }
 
    private boolean setupEconomy() {
-      RegisteredServiceProvider<Economy> economyProvider = this.getServer().getServicesManager().getRegistration(Economy.class);
-      if (economyProvider != null) {
-         this.eco = (Economy)economyProvider.getProvider();
+      try {
+         Class<?> economyClass = Class.forName("net.milkbowl.vault.economy.Economy");
+         RegisteredServiceProvider<?> economyProvider = this.getServer().getServicesManager().getRegistration(economyClass);
+         if (economyProvider != null) {
+            this.eco = economyProvider.getProvider();
+            this.ecoClass = economyClass;
+         }
+      } catch (ClassNotFoundException ex) {
+         this.eco = null;
       }
 
       return this.eco != null;
+   }
+
+   /** Pays a player through Vault, found by reflection so Vault isn't needed to run. */
+   private void deposit(Player p, double amount) throws ReflectiveOperationException {
+      if (this.eco == null) {
+         this.setupEconomy();
+      }
+
+      if (this.eco == null) {
+         throw new IllegalStateException("No Vault economy is installed");
+      }
+
+      this.ecoClass.getMethod("depositPlayer", OfflinePlayer.class, double.class).invoke(this.eco, p, amount);
    }
 
    private void getServers() {
@@ -245,9 +280,9 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       }
 
       this.langFile = YamlConfiguration.loadConfiguration(this.langYML);
-      InputStream defConfigStream = this.getResource("saves.yml");
+      InputStream defConfigStream = this.getResource("language.yml");
       if (defConfigStream != null) {
-         YamlConfiguration defConfig = YamlConfiguration.loadConfiguration(defConfigStream);
+         YamlConfiguration defConfig = YamlConfiguration.loadConfiguration(new InputStreamReader(defConfigStream, StandardCharsets.UTF_8));
          this.langFile.setDefaults(defConfig);
       }
    }
@@ -278,167 +313,56 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       }
    }
 
+   /** Menu icon, icon colour (for leather) and language.yml info key of each hero, in menu order. */
+   private record HeroIcon(Material icon, Color color, String infoKey) {
+   }
+
+   private static final Map<String, HeroIcon> HERO_ICONS = new LinkedHashMap<>();
+
+   static {
+      HERO_ICONS.put("CaptainAmerica", new HeroIcon(Material.LEATHER_HELMET, Color.BLUE, "CA"));
+      HERO_ICONS.put("SpiderMan", new HeroIcon(Material.COBWEB, null, "SM"));
+      HERO_ICONS.put("Thor", new HeroIcon(Material.IRON_AXE, null, "TH"));
+      HERO_ICONS.put("Hulk", new HeroIcon(Material.SLIME_BALL, null, "HK"));
+      HERO_ICONS.put("IronMan", new HeroIcon(Material.LEATHER_HELMET, Color.YELLOW, "IM"));
+      HERO_ICONS.put("BatMan", new HeroIcon(Material.INK_SAC, null, "BM"));
+      HERO_ICONS.put("Wolverine", new HeroIcon(Material.IRON_BARS, null, "WV"));
+      HERO_ICONS.put("GreenLantern", new HeroIcon(Material.EMERALD_BLOCK, null, "GL"));
+      HERO_ICONS.put("AquaMan", new HeroIcon(Material.LAPIS_LAZULI, null, "AM"));
+      HERO_ICONS.put("HumanTorch", new HeroIcon(Material.BLAZE_POWDER, null, "HT"));
+      HERO_ICONS.put("NightCrawler", new HeroIcon(Material.ENDER_PEARL, null, "NC"));
+      HERO_ICONS.put("Hawkeye", new HeroIcon(Material.BOW, null, "HE"));
+      HERO_ICONS.put("Storm", new HeroIcon(Material.BONE_MEAL, null, "S"));
+      HERO_ICONS.put("Joker", new HeroIcon(Material.DANDELION, null, "J"));
+      HERO_ICONS.put("SuperMan", new HeroIcon(Material.LEATHER_CHESTPLATE, Color.RED, "SUM"));
+      HERO_ICONS.put("Flash", new HeroIcon(Material.SUNFLOWER, null, "FL"));
+      HERO_ICONS.put("Deadpool", new HeroIcon(Material.MOOSHROOM_SPAWN_EGG, null, "DP"));
+      HERO_ICONS.put("ScarletWitch", new HeroIcon(Material.RED_DYE, null, "SW"));
+      HERO_ICONS.put("Venom", new HeroIcon(Material.WITHER_SKELETON_SKULL, null, "V"));
+      HERO_ICONS.put("Loki", new HeroIcon(Material.BLAZE_ROD, null, "L"));
+      HERO_ICONS.put("Shazam", new HeroIcon(Material.EXPERIENCE_BOTTLE, null, "SH"));
+   }
+
    public void openHeroMenu(Player p) {
       Inventory inv = this.getServer().createInventory(p, 27, this.langFile.getString("classMenuTitle").replace("&", "§"));
-      ArrayList<String> sList = (ArrayList<String>)this.getConfig().getList("enabledHeroes");
+      List<String> sList = this.getConfig().getStringList("enabledHeroes");
       int index = 0;
-      if (sList.contains("CaptainAmerica") && p.hasPermission("superwars.CaptainAmerica.hero")) {
-         ItemStack s = this.getItem(String.valueOf(Material.LEATHER_HELMET.getId()), "§7CaptainAmerica", 1, this.getHeroInfo("CA"));
-         this.dye(s, Color.BLUE);
-         inv.setItem(index, s);
-         index++;
-      }
 
-      if (sList.contains("SpiderMan") && p.hasPermission("superwars.SpiderMan.hero")) {
-         ItemStack s = this.getItem(String.valueOf(Material.WEB.getId()), "§7SpiderMan", 1, this.getHeroInfo("SM"));
-         inv.setItem(index, s);
-         index++;
-      }
+      for (Entry<String, HeroIcon> entry : HERO_ICONS.entrySet()) {
+         String hero = entry.getKey();
+         if (index < inv.getSize() && sList.contains(hero) && p.hasPermission("superwars." + hero + ".hero")) {
+            HeroIcon icon = entry.getValue();
+            ItemStack s = this.getItem(icon.icon(), "§7" + hero, 1, this.getHeroInfo(icon.infoKey()));
+            if (icon.color() != null) {
+               this.dye(s, icon.color());
+            }
 
-      if (sList.contains("Thor") && p.hasPermission("superwars.Thor.hero")) {
-         ItemStack s = this.getItem(String.valueOf(Material.IRON_AXE.getId()), "§7Thor", 1, this.getHeroInfo("TH"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("Hulk") && p.hasPermission("superwars.Hulk.hero")) {
-         ItemStack s = this.getItem(String.valueOf(Material.SLIME_BALL.getId()), "§7Hulk", 1, this.getHeroInfo("HK"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("IronMan") && p.hasPermission("superwars.IronMan.hero")) {
-         ItemStack s = this.getItem(String.valueOf(Material.LEATHER_HELMET.getId()), "§7IronMan", 1, this.getHeroInfo("IM"));
-         this.dye(s, Color.YELLOW);
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("BatMan") && p.hasPermission("superwars.BatMan.hero")) {
-         ItemStack s = this.getItem(String.valueOf(Material.INK_SACK.getId()), "§7BatMan", 1, this.getHeroInfo("BM"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("Wolverine") && p.hasPermission("superwars.Wolverine.hero")) {
-         ItemStack s = this.getItem("101", "§7Wolverine", 1, this.getHeroInfo("WV"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("GreenLantern") && p.hasPermission("superwars.GreenLantern.hero")) {
-         ItemStack s = this.getItem(String.valueOf(Material.EMERALD_BLOCK.getId()), "§7GreenLantern", 1, this.getHeroInfo("GL"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("AquaMan") && p.hasPermission("superwars.AquaMan.hero")) {
-         ItemStack s = this.getItem("351:4", "§7AquaMan", 1, this.getHeroInfo("AM"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("HumanTorch") && p.hasPermission("superwars.HumanTorch.hero")) {
-         ItemStack s = this.getItem(String.valueOf(Material.BLAZE_POWDER.getId()), "§7HumanTorch", 1, this.getHeroInfo("HT"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("NightCrawler") && p.hasPermission("superwars.NightCrawler.hero")) {
-         ItemStack s = this.getItem(String.valueOf(Material.ENDER_PEARL.getId()), "§7NightCrawler", 1, this.getHeroInfo("NC"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("Hawkeye") && p.hasPermission("superwars.Hawkeye.hero")) {
-         ItemStack s = this.getItem(String.valueOf(Material.BOW.getId()), "§7Hawkeye", 1, this.getHeroInfo("HE"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("Storm") && p.hasPermission("superwars.Storm.hero")) {
-         ItemStack s = this.getItem("351:15", "§7Storm", 1, this.getHeroInfo("S"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("Joker") && p.hasPermission("superwars.Joker.hero")) {
-         ItemStack s = this.getItem(String.valueOf(Material.YELLOW_FLOWER.getId()), "§7Joker", 1, this.getHeroInfo("J"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("SuperMan") && p.hasPermission("superwars.SuperMan.hero")) {
-         ItemStack s = this.getItem(String.valueOf(Material.LEATHER_CHESTPLATE.getId()), "§7SuperMan", 1, this.getHeroInfo("SUM"));
-         this.dye(s, Color.RED);
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("Flash") && p.hasPermission("superwars.Flash.hero")) {
-         ItemStack s = this.getItem("175", "§7Flash", 1, this.getHeroInfo("FL"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("Deadpool") && p.hasPermission("superwars.Deadpool.hero")) {
-         ItemStack s = this.getItem("383:96", "§7Deadpool", 1, this.getHeroInfo("DP"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("ScarletWitch") && p.hasPermission("superwars.ScarletWitch.hero")) {
-         ItemStack s = this.getItem("351:1", "§7ScarletWitch", 1, this.getHeroInfo("SW"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("Venom") && p.hasPermission("superwars.Venom.hero")) {
-         ItemStack s = this.getItem("397:1", "§7Venom", 1, this.getHeroInfo("V"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("Loki") && p.hasPermission("superwars.Loki.hero")) {
-         ItemStack s = this.getItem("369", "§7Loki", 1, this.getHeroInfo("L"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (sList.contains("Shazam") && p.hasPermission("superwars.Shazam.hero")) {
-         ItemStack s = this.getItem("384", "§fShazam", 1, this.getHeroInfo("SH"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (this.hasPack1() && sList.contains("Galactus") && p.hasPermission("superwars.Galactus.hero")) {
-         ItemStack s = this.getItem("121", "§7Galactus", 1, this.getHeroInfo("GS"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (this.hasPack1() && sList.contains("Groot") && p.hasPermission("superwars.Groot.hero")) {
-         ItemStack s = this.getItem("17", "§7Groot", 1, this.getHeroInfo("GT"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (this.hasPack1() && sList.contains("Magneto") && p.hasPermission("superwars.Magneto.hero")) {
-         ItemStack s = this.getItem("265", "§7Magneto", 1, this.getHeroInfo("MG"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (this.hasPack1() && sList.contains("IceMan") && p.hasPermission("superwars.IceMan.hero")) {
-         ItemStack s = this.getItem("79", "§7IceMan", 1, this.getHeroInfo("IM"));
-         inv.setItem(index, s);
-         index++;
-      }
-
-      if (this.hasPack1() && sList.contains("ProfessorX") && p.hasPermission("superwars.ProfessorX.hero")) {
-         ItemStack s = this.getItem("76", "§7Professor X", 1, this.getHeroInfo("PX"));
-         inv.setItem(index, s);
-         index++;
+            ItemMeta meta = s.getItemMeta();
+            meta.getPersistentDataContainer().set(this.heroKey, PersistentDataType.STRING, hero);
+            s.setItemMeta(meta);
+            inv.setItem(index, s);
+            index++;
+         }
       }
 
       p.openInventory(inv);
@@ -447,7 +371,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
    private ArrayList<String> getHeroInfo(String type) {
       ArrayList<String> list = new ArrayList<>();
 
-      for (String s : (ArrayList)this.langFile.getList(type + "Info")) {
+      for (String s : this.langFile.getStringList(type + "Info")) {
          list.add(s.replace("&", "§"));
       }
 
@@ -458,80 +382,32 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       priority = EventPriority.HIGH
    )
    public void onPlayerClick(InventoryClickEvent e) {
-      String name = e.getInventory().getName();
-      Player p = (Player)e.getWhoClicked();
-
-      try {
-         String n = e.getCurrentItem().getItemMeta().getDisplayName();
-         if (name.equals(this.langFile.getString("classMenuTitle").replace("&", "§"))) {
-            e.setCancelled(true);
-            if (n.equals("§7CaptainAmerica")) {
-               this.makeHero(p, "CaptainAmerica");
-            } else if (n.equals("§7SpiderMan")) {
-               this.makeHero(p, "SpiderMan");
-            } else if (n.equals("§7Thor")) {
-               this.makeHero(p, "Thor");
-            } else if (n.equals("§7Hulk")) {
-               this.makeHero(p, "Hulk");
-            } else if (n.equals("§7IronMan")) {
-               this.makeHero(p, "IronMan");
-            } else if (n.equals("§7BatMan")) {
-               this.makeHero(p, "BatMan");
-            } else if (n.equals("§7Wolverine")) {
-               this.makeHero(p, "Wolverine");
-            } else if (n.equals("§7GreenLantern")) {
-               this.makeHero(p, "GreenLantern");
-            } else if (n.equals("§7AquaMan")) {
-               this.makeHero(p, "AquaMan");
-            } else if (n.equals("§7HumanTorch")) {
-               this.makeHero(p, "HumanTorch");
-            } else if (n.equals("§7NightCrawler")) {
-               this.makeHero(p, "NightCrawler");
-            } else if (n.equals("§7Hawkeye")) {
-               this.makeHero(p, "Hawkeye");
-            } else if (n.equals("§7Storm")) {
-               this.makeHero(p, "Storm");
-            } else if (n.equals("§7Joker")) {
-               this.makeHero(p, "Joker");
-            } else if (n.equals("§7SuperMan")) {
-               this.makeHero(p, "SuperMan");
-            } else if (n.equals("§7Flash")) {
-               this.makeHero(p, "Flash");
-            } else if (n.equals("§7Deadpool")) {
-               this.makeHero(p, "Deadpool");
-            } else if (n.equals("§7ScarletWitch")) {
-               this.makeHero(p, "ScarletWitch");
-            } else if (n.equals("§7Venom")) {
-               this.makeHero(p, "Venom");
-            } else if (n.equals("§7Loki")) {
-               this.makeHero(p, "Loki");
-            } else if (n.equals("§fShazam")) {
-               this.makeHero(p, "Shazam");
-            } else if (this.hasPack1() && n.equals("§7Galactus")) {
-               this.makeHero(p, "Galactus");
-            } else if (this.hasPack1() && n.equals("§7Groot")) {
-               this.makeHero(p, "Groot");
-            } else if (this.hasPack1() && n.equals("§7Magneto")) {
-               this.makeHero(p, "Magneto");
-            } else if (this.hasPack1() && n.equals("§7IceMan")) {
-               this.makeHero(p, "IceMan");
-            } else if (this.hasPack1() && n.equals("§7Professor X")) {
-               this.makeHero(p, "Professor X");
-            }
-
-            p.closeInventory();
-         }
-      } catch (Exception var5) {
+      String name = e.getView().getTitle();
+      if (!(e.getWhoClicked() instanceof Player p) || !name.equals(this.langFile.getString("classMenuTitle").replace("&", "§"))) {
+         return;
       }
+
+      e.setCancelled(true);
+      ItemStack clicked = e.getCurrentItem();
+      if (clicked == null || !clicked.hasItemMeta()) {
+         return;
+      }
+
+      String hero = clicked.getItemMeta().getPersistentDataContainer().get(this.heroKey, PersistentDataType.STRING);
+      if (hero != null && this.getGame(p) != null) {
+         this.makeHero(p, hero);
+      }
+
+      Bukkit.getScheduler().runTask(this, () -> p.closeInventory());
    }
 
    private void giveLobbyItems(final Player p) {
       Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(this, new Runnable() {
          @Override
          public void run() {
-            ItemStack h = SuperWars.this.getItem(String.valueOf(Material.SLIME_BALL.getId()), "§2Change Hero", 1, null);
+            ItemStack h = SuperWars.this.getItem(Material.SLIME_BALL, "§2Change Hero", 1, null);
             p.getInventory().addItem(new ItemStack[]{h});
-            ItemStack s = SuperWars.this.getItem(String.valueOf(Material.MAGMA_CREAM.getId()), "§cLeave Game", 1, null);
+            ItemStack s = SuperWars.this.getItem(Material.MAGMA_CREAM, "§cLeave Game", 1, null);
             p.getInventory().addItem(new ItemStack[]{s});
          }
       }, 5L);
@@ -543,9 +419,8 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
    public void onPlayerInteract(PlayerInteractEvent event) {
       Player player = event.getPlayer();
       if (event.getAction().equals(Action.RIGHT_CLICK_BLOCK)
-         && (event.getClickedBlock().getType().equals(Material.SIGN_POST) || event.getClickedBlock().getType().equals(Material.WALL_SIGN))) {
-         Sign sign = (Sign)event.getClickedBlock().getState();
-         String[] text = sign.getLines();
+         && event.getClickedBlock().getState() instanceof Sign sign) {
+         String[] text = sign.getSide(Side.FRONT).getLines();
          if (text[0].equals("§l§nSuperWars")) {
             try {
                String gameName = text[2];
@@ -584,21 +459,21 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
 
       if (this.getGame(player) != null) {
          try {
-            if (player.getItemInHand().getItemMeta().getDisplayName().equals("§2Change Hero")) {
+            if (player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§2Change Hero")) {
                this.openHeroMenu(player);
-            } else if (player.getItemInHand().getItemMeta().getDisplayName().equals("§cLeave Game")) {
+            } else if (player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§cLeave Game")) {
                this.leaveGame(player, true);
             }
          } catch (Exception var8) {
          }
 
-         if (player.getItemInHand() != null
+         if (player.getInventory().getItemInMainHand() != null
             && (
-               player.getItemInHand().getType().equals(Material.FISHING_ROD)
-                  || player.getItemInHand().getType().equals(Material.IRON_AXE)
-                  || player.getItemInHand().getType().equals(Material.IRON_SWORD)
+               player.getInventory().getItemInMainHand().getType().equals(Material.FISHING_ROD)
+                  || player.getInventory().getItemInMainHand().getType().equals(Material.IRON_AXE)
+                  || player.getInventory().getItemInMainHand().getType().equals(Material.IRON_SWORD)
             )) {
-            player.getItemInHand().setDurability((short)0);
+            repair(player.getInventory().getItemInMainHand());
          }
       }
    }
@@ -610,7 +485,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
 
       SuperWars.Game gm = this.getGame(player);
 
-      for (User usr : (ArrayList)gm.getPlayerList.clone()) {
+      for (User usr : new ArrayList<>(gm.getPlayerList)) {
          if (usr.getPlayer().equals(player)) {
             User u = gm.getPlayerList.get(this.getIndex(player));
             u.setHero(hero);
@@ -633,7 +508,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          } else {
             event.getBlock().getDrops().clear();
          }
-      } else if (event.getBlock().getType().equals(Material.SIGN_POST) || event.getBlock().getType().equals(Material.WALL_SIGN)) {
+      } else if (Tag.ALL_SIGNS.isTagged(event.getBlock().getType())) {
          Location signLoc = event.getBlock().getLocation();
          this.removeSign(signLoc);
       }
@@ -646,7 +521,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       try {
          if (this.getGame(event.getPlayer()) != null) {
             SuperWars.Game game = this.getGame(event.getPlayer());
-            if (event.getPlayer().getItemInHand().getItemMeta().getDisplayName() != null && game.getStarted) {
+            if (event.getPlayer().getInventory().getItemInMainHand().getItemMeta().hasDisplayName() && game.getStarted) {
                return;
             }
 
@@ -664,11 +539,10 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
    @EventHandler(
       priority = EventPriority.NORMAL
    )
-   public void onPlayerPickupItem(PlayerPickupItemEvent event) {
-      Player player = event.getPlayer();
-      if (this.getGame(player) != null) {
+   public void onPlayerPickupItem(EntityPickupItemEvent event) {
+      if (event.getEntity() instanceof Player player && this.getGame(player) != null) {
          try {
-            if (event.getItem().getItemStack().getItemMeta().getDisplayName() == null) {
+            if (!event.getItem().getItemStack().hasItemMeta() || !event.getItem().getItemStack().getItemMeta().hasDisplayName()) {
                event.setCancelled(true);
             }
          } catch (Exception var4) {
@@ -714,19 +588,19 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          Player player = (Player)event.getEntity();
          if (this.getGame(player) != null) {
             if (player.getInventory().getHelmet() != null) {
-               player.getInventory().getHelmet().setDurability((short)0);
+               repair(player.getInventory().getHelmet());
             }
 
             if (player.getInventory().getChestplate() != null) {
-               player.getInventory().getChestplate().setDurability((short)0);
+               repair(player.getInventory().getChestplate());
             }
 
             if (player.getInventory().getLeggings() != null) {
-               player.getInventory().getLeggings().setDurability((short)0);
+               repair(player.getInventory().getLeggings());
             }
 
             if (player.getInventory().getBoots() != null) {
-               player.getInventory().getBoots().setDurability((short)0);
+               repair(player.getInventory().getBoots());
             }
 
             if (!this.getGame(player).getStarted && player.getHealth() < 1.0) {
@@ -741,6 +615,12 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       }
    }
 
+   /** The entity's maximum health, read through the attribute API. */
+   public static double maxHealth(LivingEntity entity) {
+      AttributeInstance attribute = entity.getAttribute(Attribute.MAX_HEALTH);
+      return attribute == null ? 20.0 : attribute.getValue();
+   }
+
    public void checkLives(Player player) {
       try {
          SuperWars.Game game = this.getGame(player);
@@ -752,7 +632,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
                player.sendMessage(this.langFile.getString("livesLeft").replace("&", "§").replace("<lives>", String.valueOf(newLives)));
             }
 
-            player.setHealth(player.getMaxHealth());
+            player.setHealth(maxHealth(player));
             player.setFoodLevel(20);
             this.tpToGame(usr.getPlayer(), game.getGameName);
             this.giveItems(usr.getPlayer(), usr.getHero(), true, 1);
@@ -857,7 +737,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          User rUser = null;
          SuperWars.Game g = null;
 
-         for (SuperWars.Game checkGame : (ArrayList)this.gameList.clone()) {
+         for (SuperWars.Game checkGame : new ArrayList<>(this.gameList)) {
             if (checkGame.getPlayerList.size() >= 1) {
                for (User user : checkGame.getPlayerList) {
                   if (user.getPlayer().equals(player)) {
@@ -949,7 +829,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
    }
 
    public SuperWars.Game findGame(String gameSearchName) {
-      for (SuperWars.Game game : (ArrayList)this.gameList.clone()) {
+      for (SuperWars.Game game : new ArrayList<>(this.gameList)) {
          if (game.getGameName != null && game.getGameName.equals(gameSearchName)) {
             return game;
          }
@@ -960,7 +840,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
 
    public void startGameTimer(final String gameName) {
       if (this.gameList != null) {
-         for (SuperWars.Game checkGame : (ArrayList)this.gameList.clone()) {
+         for (SuperWars.Game checkGame : new ArrayList<>(this.gameList)) {
             if (checkGame.getGameName.equals(gameName)) {
                if (checkGame.getPlayerList.size() <= 0) {
                   this.stopGame(gameName);
@@ -980,7 +860,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
                if (!checkGame.getStarted) {
                   for (User user : checkGame.getPlayerList) {
                      Player player = user.getPlayer();
-                     player.setHealth(player.getMaxHealth());
+                     player.setHealth(maxHealth(player));
                      player.setFoodLevel(20);
                      if (this.langFile.getString("timeStart") != null) {
                         if (timeElapsed == realLobbyTime - 10) {
@@ -1085,37 +965,17 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       this.stopGame(gameName);
    }
 
-   public void disguise(LivingEntity player, String hero) {
-      PlayerDisguise pDisguise;
-      if (this.getConfig().getBoolean("useHeroNames")) {
-         pDisguise = new PlayerDisguise(hero);
-         pDisguise.setSkin(this.getConfig().getString("heroDisguises." + hero));
-      } else {
-         pDisguise = new PlayerDisguise(this.getConfig().getString("heroDisguises." + hero));
-      }
-
-      DisguiseAPI.disguiseToAll(player, pDisguise);
-   }
-
    public void resetSkin(Player p) {
-      if (this.getConfig().getBoolean("useHeroDisguises")) {
-         DisguiseAPI.undisguiseToAll(p);
-      }
+      this.skins.resetSkin(p);
    }
 
    public void giveItems(final Player player, final String hero, boolean replace, int time) {
       if (time >= 0) {
-         Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(this, new Runnable() {
-            @Override
-            public void run() {
-               try {
-                  if (SuperWars.this.getConfig().getBoolean("useHeroDisguises")) {
-                     SuperWars.this.disguise(player, hero);
-                  }
-               } catch (Exception var2) {
-               }
+         Bukkit.getServer().getScheduler().runTaskLater(this, () -> {
+            if (player.isOnline() && this.getGame(player) != null) {
+               this.skins.applyHeroSkin(player, hero);
             }
-         }, time);
+         }, Math.max(time, 1));
       }
 
       if (replace) {
@@ -1143,11 +1003,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, capBlue);
          this.dye(pant, capBlue);
          this.dye(boot, capBlue);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(6.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(6.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(6.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(6.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(6.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(6.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(6.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(6.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1164,11 +1024,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, spideyRed);
          this.dye(pant, spideyBlue);
          this.dye(boot, spideyRed);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1182,12 +1042,12 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, hulkGreen);
          this.dye(pant, pantsPurp);
          this.dye(boot, hulkGreen);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(8.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(8.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(8.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(8.0 * this.getArmour()));
-         ItemStack hat = new ItemStack(Material.SKULL, 1, (short)2);
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(8.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(8.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(8.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(8.0 * this.getArmour()));
+         ItemStack hat = new ItemStack(Material.ZOMBIE_HEAD);
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(hat);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1202,11 +1062,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, thorGrey);
          this.dye(pant, thorGrey);
          this.dye(boot, thorGrey);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1224,11 +1084,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, ironRed);
          this.dye(pant, ironYellow);
          this.dye(boot, ironRed);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(7.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(7.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(7.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(7.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(7.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(7.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(7.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(7.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1247,11 +1107,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, batBlack);
          this.dye(pant, batBlack);
          this.dye(boot, batBlack);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(8.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(8.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(8.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(8.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(8.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(8.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(8.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(8.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1266,11 +1126,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, wolvYellow);
          this.dye(pant, wolvBlack);
          this.dye(boot, wolvBlack);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(8.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(8.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(8.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(8.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(8.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(8.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(8.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(8.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1287,11 +1147,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, greenGreen);
          this.dye(pant, greenBlack);
          this.dye(boot, greenBlack);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1308,10 +1168,10 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, aquaYellow);
          this.dye(pant, aquaGreen);
          this.dye(boot, aquaGreen);
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
             player.getInventory().setBoots(boot);
@@ -1325,11 +1185,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, fireORange);
          this.dye(pant, fireORange);
          this.dye(boot, fireORange);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1346,11 +1206,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, nightBlue);
          this.dye(pant, nightBlue);
          this.dye(boot, nightBlue);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(3.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(3.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1365,10 +1225,10 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, hawkPurp);
          this.dye(pant, hawkBlack);
          this.dye(boot, hawkBlack);
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
             player.getInventory().setBoots(boot);
@@ -1383,10 +1243,10 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, stormWhite);
          this.dye(pant, stormWhite);
          this.dye(boot, stormWhite);
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(2.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(2.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(2.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(2.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(2.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(2.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
             player.getInventory().setBoots(boot);
@@ -1408,10 +1268,10 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, jokerPurple);
          this.dye(pant, jokerPurple);
          this.dye(boot, jokerPurple);
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
             player.getInventory().setBoots(boot);
@@ -1427,10 +1287,10 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, superBlue);
          this.dye(pant, superRed);
          this.dye(boot, superBlue);
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
             player.getInventory().setBoots(boot);
@@ -1446,11 +1306,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, red);
          this.dye(pant, red);
          this.dye(boot, yellow);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1469,11 +1329,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, black);
          this.dye(pant, red);
          this.dye(boot, black);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1488,10 +1348,10 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(helm, red);
          this.dye(ches, red);
          this.dye(boot, red);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setBoots(boot);
@@ -1506,11 +1366,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, black);
          this.dye(pant, black);
          this.dye(boot, black);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(4.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(4.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1527,11 +1387,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, green);
          this.dye(pant, black);
          this.dye(boot, black);
-         helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
+         helm.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setHelmet(helm);
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
@@ -1546,117 +1406,10 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.dye(ches, red);
          this.dye(pant, red);
          this.dye(boot, red);
-         ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
-            player.getInventory().setChestplate(ches);
-            player.getInventory().setLeggings(pant);
-            player.getInventory().setBoots(boot);
-         }
-      } else if (this.hasPack1() && hero.equals("Galactus")) {
-         Galactus GAClass = new Galactus(this);
-         player.getInventory().addItem(new ItemStack[]{GAClass.getEnergy()});
-         player.getInventory().addItem(new ItemStack[]{GAClass.getFly("off")});
-         player.getInventory().addItem(new ItemStack[]{GAClass.getHealer()});
-         player.getInventory().addItem(new ItemStack[]{GAClass.getTP()});
-         player.getInventory().addItem(new ItemStack[]{GAClass.getPower()});
-         player.getInventory().addItem(new ItemStack[]{compass});
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
-            Color purple = Color.fromRGB(123, 81, 214);
-            Color pink = Color.fromRGB(214, 81, 210);
-            this.dye(helm, pink);
-            this.dye(ches, purple);
-            this.dye(pant, purple);
-            this.dye(boot, pink);
-            helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            player.getInventory().setHelmet(helm);
-            player.getInventory().setChestplate(ches);
-            player.getInventory().setLeggings(pant);
-            player.getInventory().setBoots(boot);
-         }
-      } else if (this.hasPack1() && hero.equals("Groot")) {
-         Groot GTClass = new Groot(this);
-         player.getInventory().addItem(new ItemStack[]{GTClass.getRoot()});
-         player.getInventory().addItem(new ItemStack[]{GTClass.getGrow()});
-         player.getInventory().addItem(new ItemStack[]{GTClass.getAxe()});
-         player.getInventory().addItem(new ItemStack[]{GTClass.getWood()});
-         player.getInventory().addItem(new ItemStack[]{compass});
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
-            Color brown = Color.fromRGB(125, 87, 25);
-            this.dye(helm, brown);
-            this.dye(ches, brown);
-            this.dye(pant, brown);
-            this.dye(boot, brown);
-            helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            player.getInventory().setHelmet(helm);
-            player.getInventory().setChestplate(ches);
-            player.getInventory().setLeggings(pant);
-            player.getInventory().setBoots(boot);
-         }
-      } else if (this.hasPack1() && hero.equals("Magneto")) {
-         Magneto MGClass = new Magneto(this);
-         player.getInventory().addItem(new ItemStack[]{MGClass.getMagnet()});
-         player.getInventory().addItem(new ItemStack[]{MGClass.getFly("off")});
-         player.getInventory().addItem(new ItemStack[]{MGClass.getPower()});
-         player.getInventory().addItem(new ItemStack[]{compass});
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
-            Color red = Color.fromRGB(224, 4, 45);
-            Color purple = Color.fromRGB(133, 54, 179);
-            this.dye(helm, red);
-            this.dye(ches, red);
-            this.dye(pant, purple);
-            this.dye(boot, purple);
-            helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            player.getInventory().setHelmet(helm);
-            player.getInventory().setChestplate(ches);
-            player.getInventory().setLeggings(pant);
-            player.getInventory().setBoots(boot);
-         }
-      } else if (this.hasPack1() && hero.equals("IceMan")) {
-         IceMan IMClass = new IceMan(this);
-         player.getInventory().addItem(new ItemStack[]{IMClass.getIce()});
-         player.getInventory().addItem(new ItemStack[]{IMClass.getIceBlock()});
-         player.getInventory().addItem(new ItemStack[]{compass});
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
-            Color blue = Color.fromRGB(34, 216, 230);
-            this.dye(helm, blue);
-            this.dye(ches, blue);
-            this.dye(pant, blue);
-            this.dye(boot, blue);
-            helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            player.getInventory().setHelmet(helm);
-            player.getInventory().setChestplate(ches);
-            player.getInventory().setLeggings(pant);
-            player.getInventory().setBoots(boot);
-         }
-      } else if (this.hasPack1() && hero.equals("Professor X")) {
-         ProfessorX PXClass = new ProfessorX(this);
-         player.getInventory().addItem(new ItemStack[]{PXClass.getTelepathy()});
-         player.getInventory().addItem(new ItemStack[]{PXClass.getSuperTelepathy()});
-         player.getInventory().addItem(new ItemStack[]{PXClass.getChairControl()});
-         player.getInventory().addItem(new ItemStack[]{PXClass.getDetector(false)});
-         player.getInventory().addItem(new ItemStack[]{compass});
-         if (!this.getConfig().getBoolean("useHeroDisguises")) {
-            Color black = Color.fromRGB(0, 0, 0);
-            this.dye(ches, black);
-            this.dye(pant, black);
-            this.dye(boot, black);
-            ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
-            boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, (int)(1.0 * this.getArmour()));
+         ches.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         pant.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         boot.addUnsafeEnchantment(Enchantment.PROTECTION, (int)(1.0 * this.getArmour()));
+         if (!this.skins.active()) {
             player.getInventory().setChestplate(ches);
             player.getInventory().setLeggings(pant);
             player.getInventory().setBoots(boot);
@@ -1667,7 +1420,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
    }
 
    public void tpToGame(Player player, String gameName) {
-      for (SuperWars.Game checkGame : (ArrayList)this.gameList.clone()) {
+      for (SuperWars.Game checkGame : new ArrayList<>(this.gameList)) {
          if (checkGame.getGameName.equals(gameName) && checkGame.getPlayerList.size() > 1) {
             ArrayList<Location> spawnLocList = new ArrayList<>();
 
@@ -1710,7 +1463,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
    public void stopGame(String gameName) {
       SuperWars.Game rGame = null;
 
-      for (SuperWars.Game checkGame : (ArrayList)this.gameList.clone()) {
+      for (SuperWars.Game checkGame : new ArrayList<>(this.gameList)) {
          if (checkGame.getGameName.equals(gameName)) {
             if (checkGame.getTimeElapsed <= this.saveFile.getInt("gameInfo." + gameName + ".lobbyTime")) {
                if (this.langFile.getString("gameConclude") != null) {
@@ -1774,7 +1527,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       }
 
       try {
-         for (User eUser : (ArrayList)rGame.getPlayerList.clone()) {
+         for (User eUser : new ArrayList<>(rGame.getPlayerList)) {
             Player player = eUser.getPlayer();
             this.leaveGame(player, false);
          }
@@ -1790,13 +1543,21 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       try {
          if (this.getConfig().getBoolean("enableMoneyRewards")) {
             int amount = this.getConfig().getInt("rewardAmount");
-            this.eco.depositPlayer(p.getName(), amount);
+            this.deposit(p, amount);
             if (this.langFile.getString("reward") != null) {
                p.sendMessage(this.langFile.getString("reward").replace("&", "§").replace("<amount>", String.valueOf(amount)));
             }
          }
       } catch (Exception var3) {
          System.out.println("SuperWars: Reward could not be given!");
+      }
+   }
+
+   /** Fixes all wear on an item, if it can wear out. */
+   public static void repair(ItemStack item) {
+      if (item != null && item.getItemMeta() instanceof org.bukkit.inventory.meta.Damageable meta && meta.hasDamage()) {
+         meta.setDamage(0);
+         item.setItemMeta(meta);
       }
    }
 
@@ -1864,11 +1625,11 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          if (this.saveFile.getConfigurationSection("signList").getKeys(false) != null) {
             for (String signName : this.saveFile.getConfigurationSection("signList").getKeys(false)) {
                Location loc = this.getLocation("signList." + signName, this.saveFile);
-               if (!loc.getBlock().getType().equals(Material.SIGN_POST) && !loc.getBlock().getType().equals(Material.WALL_SIGN)) {
+               if (loc.getWorld() == null || !(loc.getBlock().getState() instanceof Sign sign)) {
                   this.removeSign(loc);
                } else {
-                  Sign sign = (Sign)loc.getBlock().getState();
-                  String[] text = sign.getLines();
+                  SignSide front = sign.getSide(Side.FRONT);
+                  String[] text = front.getLines();
                   if (text[0].equals("§l§nSuperWars")) {
                      String gameName = text[2];
                      if (this.hasDedicatedMode()) {
@@ -1883,10 +1644,10 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
                         }
 
                         if (!started) {
-                           sign.setLine(1, "§2Join[§2" + count + "]");
+                           front.setLine(1, "§2Join[§2" + count + "]");
                            sign.update();
                         } else if (started) {
-                           sign.setLine(1, "§4Started[§4" + count + "]");
+                           front.setLine(1, "§4Started[§4" + count + "]");
                            sign.update();
                         }
 
@@ -1901,23 +1662,23 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
                      } else {
                         boolean onGame = false;
 
-                        for (SuperWars.Game game : (ArrayList)this.gameList.clone()) {
+                        for (SuperWars.Game game : new ArrayList<>(this.gameList)) {
                            if (game.getGameName.equals(gameName) && !game.getStarted) {
-                              sign.setLine(1, "§2Join[§2" + game.getPlayerList.size() + "]");
+                              front.setLine(1, "§2Join[§2" + game.getPlayerList.size() + "]");
                               sign.update();
                               onGame = true;
                            } else if (game.getGameName.equals(gameName) && game.getStarted) {
-                              sign.setLine(1, "§4Started[§4" + game.getPlayerList.size() + "]");
+                              front.setLine(1, "§4Started[§4" + game.getPlayerList.size() + "]");
                               sign.update();
                               onGame = true;
                            }
                         }
 
                         if (this.saveFile.getString("gameInfo." + gameName) == null) {
-                           sign.setLine(1, "§cError!");
+                           front.setLine(1, "§cError!");
                            sign.update();
                         } else if (!onGame) {
-                           sign.setLine(1, "§2Join");
+                           front.setLine(1, "§2Join");
                            sign.update();
                         }
                      }
@@ -2030,21 +1791,6 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.LClass.addPotionEffects(player);
       } else if (h.equals("Shazam")) {
          this.SHClass.addPotionEffects(player);
-      } else if (h.equals("Galactus")) {
-         new Galactus(this);
-         Galactus.addPotionEffects(player);
-      } else if (h.equals("Groot")) {
-         new Groot(this);
-         Groot.addPotionEffects(player);
-      } else if (h.equals("Magneto")) {
-         new Magneto(this);
-         Magneto.addPotionEffects(player);
-      } else if (h.equals("IceMan")) {
-         new IceMan(this);
-         IceMan.addPotionEffects(player);
-      } else if (h.equals("Professor X")) {
-         new ProfessorX(this);
-         ProfessorX.addPotionEffects(player);
       }
 
       if (player.getFoodLevel() < 5) {
@@ -2109,7 +1855,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
    }
 
    public SuperWars.Game getGame(Player player) {
-      for (SuperWars.Game checkGame : (ArrayList)this.gameList.clone()) {
+      for (SuperWars.Game checkGame : new ArrayList<>(this.gameList)) {
          if (checkGame.getPlayerList.size() >= 1) {
             for (User user : checkGame.getPlayerList) {
                if (user.getPlayer().equals(player)) {
@@ -2133,7 +1879,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
    }
 
    public String getHero(Player player) {
-      for (SuperWars.Game checkGame : (ArrayList)this.gameList.clone()) {
+      for (SuperWars.Game checkGame : new ArrayList<>(this.gameList)) {
          if (checkGame.getPlayerList.size() >= 1) {
             for (User user : checkGame.getPlayerList) {
                if (user.getPlayer().equals(player)) {
@@ -2156,7 +1902,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          Player p = e.getPlayer();
          if (this.getGame(p) != null) {
             SuperWars.Game g = this.getGame(p);
-            String hero = "Groot";
+            String hero = this.getConfig().getString("defaultHero");
 
             for (User u : g.getPlayerList) {
                if (u.getPlayer().equals(p)) {
@@ -2205,10 +1951,6 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       }
    }
 
-   public boolean hasPack1() {
-      return Bukkit.getServer().getPluginManager().getPlugin("HeroPack1") != null;
-   }
-
    public boolean hasDedicatedMode() {
       return this.getConfig().getBoolean("useDedicatedMode");
    }
@@ -2217,9 +1959,9 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(this, new Runnable() {
          @Override
          public void run() {
-            PacketPlayInClientCommand in = new PacketPlayInClientCommand(EnumClientCommand.PERFORM_RESPAWN);
-            CraftPlayer cp = (CraftPlayer)p;
-            cp.getHandle().playerConnection.a(in);
+            if (p.isOnline() && p.isDead()) {
+               p.spigot().respawn();
+            }
          }
       }, 2L);
    }
@@ -2235,13 +1977,13 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
    private void displayParticles(String effect, World w, double x, double y, double z, double radius, int speed, int amount) {
       Location l = new Location(w, x, y, z);
       if (radius == 0.0) {
-         ParticleEffects_1_9.sendToLocation(ParticleEffects_1_9.valueOf(effect), l, 0.0F, 0.0F, 0.0F, speed, amount);
+         ParticleEffects.sendToLocation(ParticleEffects.valueOf(effect), l, 0.0F, 0.0F, 0.0F, speed, amount);
       } else {
          ArrayList<Location> ll = this.getArea(l, radius, 0.2);
 
          for (int i = 0; i < amount; i++) {
             int index = new Random().nextInt(ll.size());
-            ParticleEffects_1_9.sendToLocation(ParticleEffects_1_9.valueOf(effect), ll.get(index), 0.0F, 0.0F, 0.0F, speed, 1);
+            ParticleEffects.sendToLocation(ParticleEffects.valueOf(effect), ll.get(index), 0.0F, 0.0F, 0.0F, speed, 1);
             ll.remove(index);
          }
       }
@@ -2537,71 +2279,36 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       return true;
    }
 
+   /**
+    * Blocks heroes can see or move through: anything that isn't solid, plus the
+    * few solid-looking blocks the original block-ID list counted as passable.
+    */
    public void defineTransBlocks() {
-      this.transBlocks.add(Material.AIR.getId());
-      this.transBlocks.add(Material.RAILS.getId());
-      this.transBlocks.add(Material.ANVIL.getId());
-      this.transBlocks.add(Material.BREWING_STAND.getId());
-      this.transBlocks.add(Material.DAYLIGHT_DETECTOR.getId());
-      this.transBlocks.add(Material.DETECTOR_RAIL.getId());
-      this.transBlocks.add(Material.DEAD_BUSH.getId());
-      this.transBlocks.add(Material.RED_MUSHROOM.getId());
-      this.transBlocks.add(Material.LADDER.getId());
-      this.transBlocks.add(Material.RED_ROSE.getId());
-      this.transBlocks.add(Material.YELLOW_FLOWER.getId());
-      this.transBlocks.add(Material.BROWN_MUSHROOM.getId());
-      this.transBlocks.add(6);
-      this.transBlocks.add(31);
-      this.transBlocks.add(75);
-      this.transBlocks.add(76);
-      this.transBlocks.add(104);
-      this.transBlocks.add(105);
-      this.transBlocks.add(111);
-      this.transBlocks.add(127);
-      this.transBlocks.add(132);
-      this.transBlocks.add(140);
-      this.transBlocks.add(141);
-      this.transBlocks.add(142);
-      this.transBlocks.add(149);
-      this.transBlocks.add(150);
-      this.transBlocks.add(171);
-      this.transBlocks.add(Material.PORTAL.getId());
-      this.transBlocks.add(Material.POWERED_RAIL.getId());
-      this.transBlocks.add(Material.WEB.getId());
-      this.transBlocks.add(Material.TORCH.getId());
-      this.transBlocks.add(Material.SIGN.getId());
-      this.transBlocks.add(Material.STONE_BUTTON.getId());
-      this.transBlocks.add(70);
-      this.transBlocks.add(72);
-      this.transBlocks.add(Material.WOOD_BUTTON.getId());
-      this.transBlocks.add(Material.SUGAR_CANE_BLOCK.getId());
-      this.transBlocks.add(Material.GOLD_PLATE.getId());
-      this.transBlocks.add(Material.IRON_PLATE.getId());
-      this.transBlocks.add(Material.HOPPER.getId());
-      this.transBlocks.add(Material.LADDER.getId());
-      this.transBlocks.add(Material.VINE.getId());
-      this.transBlocks.add(Material.BED.getId());
-      this.transBlocks.add(Material.BED_BLOCK.getId());
-      this.transBlocks.add(Material.SNOW.getId());
-      this.transBlocks.add(Material.RAILS.getId());
-      this.transBlocks.add(Material.LEVER.getId());
-      this.transBlocks.add(Material.TRAP_DOOR.getId());
-      this.transBlocks.add(Material.PISTON_EXTENSION.getId());
-      this.transBlocks.add(Material.PISTON_MOVING_PIECE.getId());
-      this.transBlocks.add(Material.TRIPWIRE_HOOK.getId());
-      this.transBlocks.add(93);
-      this.transBlocks.add(94);
-      this.transBlocks.add(Material.BOAT.getId());
-      this.transBlocks.add(Material.MINECART.getId());
-      this.transBlocks.add(Material.CAKE.getId());
-      this.transBlocks.add(Material.CAKE_BLOCK.getId());
-      this.transBlocks.add(Material.WATER.getId());
-      this.transBlocks.add(Material.STATIONARY_WATER.getId());
-      this.transBlocks.add(Material.LAVA.getId());
-      this.transBlocks.add(Material.STATIONARY_LAVA.getId());
-      this.transBlocks.add(175);
-      this.transBlocks.add(64);
-      this.transBlocks.add(71);
+      this.transBlocks.clear();
+
+      for (Material m : Material.values()) {
+         if (m.isBlock() && !m.isLegacy() && (!m.isSolid() || Tag.DOORS.isTagged(m) || Tag.TRAPDOORS.isTagged(m) || Tag.BEDS.isTagged(m) || Tag.ANVIL.isTagged(m))) {
+            this.transBlocks.add(m);
+         }
+      }
+
+      this.transBlocks.addAll(
+         Arrays.asList(
+            Material.BREWING_STAND,
+            Material.DAYLIGHT_DETECTOR,
+            Material.HOPPER,
+            Material.CAKE,
+            Material.PISTON_HEAD,
+            Material.MOVING_PISTON,
+            Material.FLOWER_POT,
+            Material.LILY_PAD
+         )
+      );
+   }
+
+   /** Whether heroes treat the block as see-through (air, plants, rails, doors and the like). */
+   public boolean isTransparent(Block b) {
+      return this.transBlocks.contains(b.getType());
    }
 
    public void throwError(CommandSender sender) {
@@ -2626,18 +2333,8 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       sender.sendMessage("/sw finish");
    }
 
-   public ItemStack getItem(String setItemString, String name, int amount, List<String> loreList) {
-      ItemStack item = null;
-      if (setItemString.contains(":")) {
-         String[] split = setItemString.split(":");
-         int setItem = Integer.parseInt(split[0]);
-         int subtype = Integer.parseInt(split[1]);
-         item = new ItemStack(setItem, amount, (short)subtype);
-      } else {
-         int setItem = Integer.parseInt(setItemString);
-         item = new ItemStack(setItem, amount);
-      }
-
+   public ItemStack getItem(Material material, String name, int amount, List<String> loreList) {
+      ItemStack item = new ItemStack(material, amount);
       ItemMeta m = item.getItemMeta();
       m.setDisplayName(name);
       m.setLore(loreList);
@@ -2658,7 +2355,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       Location loc1;
       Location loc2;
       SuperWars.Game game;
-      public HashMap<Location, ItemStack> blocks = new HashMap<>();
+      public HashMap<Location, BlockData> blocks = new HashMap<>();
       boolean saving;
       String name;
 
@@ -2695,21 +2392,16 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
                for (; this.z <= this.maxZ; this.z++) {
                   Block b = this.loc1.getWorld().getBlockAt(this.x, this.y, this.z);
                   if (this.saving) {
-                     if (!b.getType().equals(Material.AIR)) {
-                        ItemStack i = new ItemStack(b.getType(), 1, b.getData());
-                        this.blocks.put(b.getLocation(), i);
+                     if (!b.getType().isAir()) {
+                        this.blocks.put(b.getLocation(), b.getBlockData());
                      }
                   } else {
-                     ItemStack iStack = null;
-                     if (this.blocks.get(b.getLocation()) != null) {
-                        iStack = this.blocks.get(b.getLocation());
-                     }
-
-                     if (iStack != null) {
-                        if (b.getTypeId() != iStack.getTypeId() || b.getData() != iStack.getDurability()) {
-                           b.setTypeIdAndData(iStack.getTypeId(), (byte)iStack.getDurability(), false);
+                     BlockData saved = this.blocks.get(b.getLocation());
+                     if (saved != null) {
+                        if (!b.getBlockData().equals(saved)) {
+                           b.setBlockData(saved, false);
                         }
-                     } else if (!b.getType().equals(Material.AIR)) {
+                     } else if (!b.getType().isAir()) {
                         b.setType(Material.AIR);
                      }
                   }
@@ -2731,7 +2423,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
             this.x++;
          }
 
-         if (this.x >= this.maxX) {
+         if (this.x > this.maxX) {
             if (this.saving) {
                this.game.setMapBackUp(this.blocks);
             } else {
@@ -2749,7 +2441,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
       public int getTimeElapsed;
       public int getStartLives;
       public boolean getStarted;
-      public HashMap<Location, ItemStack> getMapBackUp = null;
+      public HashMap<Location, BlockData> getMapBackUp = null;
       public ArrayList<Player> getWantToLeaveList = new ArrayList<>();
 
       Game(String name, int startLives, boolean useMap) {
@@ -2787,7 +2479,7 @@ public class SuperWars extends JavaPlugin implements Listener, PluginMessageList
          this.getWantToLeaveList.add(p);
       }
 
-      public void setMapBackUp(HashMap<Location, ItemStack> m) {
+      public void setMapBackUp(HashMap<Location, BlockData> m) {
          this.getMapBackUp = m;
 
          for (Player p : this.getWantToLeaveList) {

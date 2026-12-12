@@ -44,7 +44,7 @@ public class Deadpool extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("Deadpool") && game.getStarted) {
                try {
-                  ItemStack item = player.getItemInHand();
+                  ItemStack item = player.getInventory().getItemInMainHand();
                   String name = item.getItemMeta().getDisplayName();
                   if (item.getType().equals(Material.IRON_HOE) && name.contains("§7Gun")) {
                      name = name.replace("§7", "");
@@ -97,7 +97,7 @@ public class Deadpool extends Hero {
                                  public void run() {
                                     try {
                                        player.playSound(player.getLocation(), Sound.BLOCK_WOODEN_DOOR_CLOSE, 1.0F, 3.0F);
-                                       player.playSound(player.getLocation(), Sound.BLOCK_NOTE_SNARE, 1.0F, 2.0F);
+                                       player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_SNARE, 1.0F, 2.0F);
                                        User user2 = game.getPlayerList.get(Deadpool.plugin.getIndex(player));
                                        user2.stopCooling("gun");
 
@@ -117,26 +117,26 @@ public class Deadpool extends Hero {
                               60L
                            );
                      }
-                  } else if (player.getItemInHand().getType().equals(Material.SLIME_BALL)
-                     && player.getItemInHand().getItemMeta().getDisplayName().equals("§7Frag Grenade")) {
+                  } else if (player.getInventory().getItemInMainHand().getType().equals(Material.SLIME_BALL)
+                     && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§7Frag Grenade")) {
                      if (event.getAction().equals(Action.RIGHT_CLICK_BLOCK) || event.getAction().equals(Action.RIGHT_CLICK_AIR)) {
-                        Item dropped = player.getWorld().dropItem(player.getEyeLocation(), player.getItemInHand());
+                        Item dropped = player.getWorld().dropItem(player.getEyeLocation(), player.getInventory().getItemInMainHand());
                         dropped.setVelocity(player.getLocation().getDirection().normalize().multiply(1));
                         ItemMeta m = dropped.getItemStack().getItemMeta();
                         m.setDisplayName("§7Thrown Grenade");
                         dropped.getItemStack().setItemMeta(m);
                         dropped.getItemStack().setAmount(1);
-                        int amount = player.getItemInHand().getAmount() - 1;
+                        int amount = player.getInventory().getItemInMainHand().getAmount() - 1;
                         if (amount <= 0) {
-                           player.setItemInHand(null);
+                           player.getInventory().setItemInMainHand(null);
                         } else {
-                           player.getItemInHand().setAmount(amount);
+                           player.getInventory().getItemInMainHand().setAmount(amount);
                         }
 
                         BatMan.explode(5, "frag", dropped);
                      }
-                  } else if (player.getItemInHand().getType().equals(Material.WATCH)
-                     && player.getItemInHand().getItemMeta().getDisplayName().equals("§7Teleportation Device")
+                  } else if (player.getInventory().getItemInMainHand().getType().equals(Material.CLOCK)
+                     && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§7Teleportation Device")
                      && !user.isCooling()) {
                      Location old = player.getLocation().clone();
                      Location l = player.getTargetBlock(null, 100).getLocation();
@@ -229,7 +229,7 @@ public class Deadpool extends Hero {
       loreList.add("§8For slicing enemies up!");
       meta.setLore(loreList);
       sword.setItemMeta(meta);
-      sword.addEnchantment(Enchantment.DAMAGE_ALL, 2);
+      sword.addEnchantment(Enchantment.SHARPNESS, 2);
       return sword;
    }
 
@@ -246,7 +246,7 @@ public class Deadpool extends Hero {
    }
 
    public ItemStack getTPDevice() {
-      ItemStack tp = new ItemStack(Material.WATCH);
+      ItemStack tp = new ItemStack(Material.CLOCK);
       ItemMeta meta = tp.getItemMeta();
       meta.setDisplayName("§7Teleportation Device");
       ArrayList<String> loreList = new ArrayList<>();
@@ -260,8 +260,8 @@ public class Deadpool extends Hero {
       SuperWars.Game game = plugin.getGame(player);
       if (game.getStarted) {
          player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 3), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 4), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 4), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
          Damageable d = player;
          if (player.getHealth() < 20.0) {
             try {

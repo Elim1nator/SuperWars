@@ -7,6 +7,7 @@ import java.util.Random;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
@@ -40,7 +41,7 @@ public class AquaMan extends Hero {
          User user = game.getPlayerList.get(plugin.getIndex(player));
          if (user.getHero().equals("AquaMan") && game.getStarted) {
             Block b = player.getLocation().getBlock();
-            if (user.isJumping() && (b.getType().equals(Material.WATER) || b.getType().equals(Material.STATIONARY_WATER))) {
+            if (user.isJumping() && b.getType().equals(Material.WATER)) {
                player.setVelocity(player.getLocation().getDirection().multiply(0.6));
             }
          }
@@ -58,39 +59,38 @@ public class AquaMan extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("AquaMan") && game.getStarted) {
                try {
-                  ItemStack it = player.getItemInHand();
-                  if (it.getType().equals(Material.COOKED_FISH) && it.getItemMeta().getDisplayName().equals("§bUse to start swimming")) {
+                  ItemStack it = player.getInventory().getItemInMainHand();
+                  if (it.getType().equals(Material.COOKED_COD) && it.getItemMeta().getDisplayName().equals("§bUse to start swimming")) {
                      event.setCancelled(true);
-                     ItemStack flyTog = new ItemStack(Material.RAW_FISH, 1);
+                     ItemStack flyTog = new ItemStack(Material.COD, 1);
                      ItemMeta meta = flyTog.getItemMeta();
                      meta.setDisplayName("§bUse to stop swimming");
                      flyTog.setItemMeta(meta);
-                     player.setItemInHand(null);
-                     player.setItemInHand(flyTog);
+                     player.getInventory().setItemInMainHand(null);
+                     player.getInventory().setItemInMainHand(flyTog);
                      user.setJumping(true);
                      player.updateInventory();
-                  } else if (it.getType().equals(Material.RAW_FISH) && it.getItemMeta().getDisplayName().equals("§bUse to stop swimming")) {
+                  } else if (it.getType().equals(Material.COD) && it.getItemMeta().getDisplayName().equals("§bUse to stop swimming")) {
                      event.setCancelled(true);
-                     ItemStack flyTog = new ItemStack(Material.COOKED_FISH, 1);
+                     ItemStack flyTog = new ItemStack(Material.COOKED_COD, 1);
                      ItemMeta meta = flyTog.getItemMeta();
                      meta.setDisplayName("§bUse to start swimming");
                      flyTog.setItemMeta(meta);
-                     player.setItemInHand(flyTog);
+                     player.getInventory().setItemInMainHand(flyTog);
                      user.setJumping(false);
                      player.updateInventory();
-                  } else if (it.getType().equals(Material.INK_SACK) && it.getItemMeta().getDisplayName().contains("§bWater")) {
+                  } else if (it.getType().equals(Material.LAPIS_LAZULI) && it.getItemMeta().getDisplayName().contains("§bWater")) {
                      if (player.isSneaking() && event.getAction().equals(Action.LEFT_CLICK_AIR)
                         || player.isSneaking() && event.getAction().equals(Action.LEFT_CLICK_BLOCK)) {
                         if (!user.isCooling("squid") && getTarget(player) != null) {
                            Entity attacked = getTarget(player);
-                           if (!attacked.getLocation().getBlock().getType().equals(Material.STATIONARY_WATER)
-                              && !attacked.getLocation().getBlock().getType().equals(Material.WATER)) {
+                           if (!attacked.getLocation().getBlock().getType().equals(Material.WATER)) {
                               player.sendMessage("§2SuperWars: §cYour target must be in water!");
                            } else {
                               boolean tookWater = false;
 
                               for (ItemStack w : player.getInventory()) {
-                                 if (w != null && !tookWater && w.getType().equals(Material.WATER)) {
+                                 if (w != null && !tookWater && isWaterAmmo(w)) {
                                     tookWater = true;
                                     int a = w.getAmount() - 5;
                                     if (a <= 0) {
@@ -103,7 +103,7 @@ public class AquaMan extends Hero {
 
                               if (tookWater) {
                                  Entity squid = player.getWorld().spawnEntity(attacked.getLocation(), EntityType.SQUID);
-                                 attacked.setPassenger(squid);
+                                 attacked.addPassenger(squid);
                                  ((LivingEntity)squid).addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 1000, 1), true);
                                  ((LivingEntity)attacked).addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 100, 1), true);
                                  this.quickCool(player, "squid", 2);
@@ -117,7 +117,7 @@ public class AquaMan extends Hero {
                               event.setCancelled(true);
                               user.setCooling(true);
                               Block clickedlBlock = player.getTargetBlock(null, 200);
-                              clickedlBlock.setType(Material.STATIONARY_WATER);
+                              clickedlBlock.setType(Material.WATER);
                               int min = 3;
                               int max = 12;
                               int randomNum = new Random().nextInt(max - min + 1) + min;
@@ -145,19 +145,20 @@ public class AquaMan extends Hero {
                                  for (int z = finalZ - radius; z <= finalZ + radius; z++) {
                                     Location loc = new Location(player.getWorld(), x, y, z);
                                     Block block = loc.getBlock();
-                                    if (block.getType().equals(Material.STATIONARY_WATER) || block.getType().equals(Material.WATER)) {
+                                    if (block.getType().equals(Material.WATER)) {
                                        int hasWater = 0;
+                                       boolean source = !(block.getBlockData() instanceof Levelled lv) || lv.getLevel() == 0;
                                        block.setType(Material.AIR);
-                                       if (block.getData() == 0) {
+                                       if (source) {
                                           for (ItemStack i : player.getInventory()) {
-                                             if (i != null && i.getType().equals(Material.WATER)) {
+                                             if (i != null && isWaterAmmo(i)) {
                                                 hasWater += i.getAmount();
                                              }
                                           }
                                        }
 
                                        if (hasWater < 64) {
-                                          player.getInventory().addItem(new ItemStack[]{new ItemStack(Material.WATER, 1)});
+                                          player.getInventory().addItem(new ItemStack[]{getWaterAmmo()});
                                        }
                                     }
                                  }
@@ -170,7 +171,7 @@ public class AquaMan extends Hero {
                         boolean tookWater = false;
 
                         for (ItemStack wx : player.getInventory()) {
-                           if (wx != null && !tookWater && wx.getType().equals(Material.WATER)) {
+                           if (wx != null && !tookWater && isWaterAmmo(wx)) {
                               tookWater = true;
                               int a = wx.getAmount() - 1;
                               if (a <= 0) {
@@ -207,13 +208,13 @@ public class AquaMan extends Hero {
                            for (int ix = 1; ix <= 15; ix++) {
                               Location loc = new Location(player.getWorld(), px + ix * x, py + ix * zx, pz + ix * y);
                               plugin.displayParticles("WATER_SPLASH", loc, 1.0, 5);
-                              if (loc.getBlock().getType() != Material.AIR) {
+                              if (!loc.getBlock().getType().isAir()) {
                                  ix = 15;
                               }
                            }
 
                            Location water = player.getTargetBlock(null, 200).getLocation();
-                           if (!water.getBlock().getType().equals(Material.AIR)) {
+                           if (!water.getBlock().getType().isAir()) {
                               water.setY(water.getY() + 1.0);
                               water.getBlock().setType(Material.WATER);
                            }
@@ -251,11 +252,11 @@ public class AquaMan extends Hero {
             if (plugin.getGame(attacker) != null) {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
-               if (aHero.equals("IronMan") && game.getStarted) {
-                  if (attacker.getItemInHand().getType().equals(Material.AIR)) {
+               if (aHero.equals("AquaMan") && game.getStarted) {
+                  if (attacker.getInventory().getItemInMainHand().getType().isAir()) {
                      event.setDamage(2.0);
-                  } else if (attacker.getItemInHand().getType().equals(Material.IRON_SPADE)
-                     && attacker.getItemInHand().getItemMeta().getDisplayName().equals("§4Trident")) {
+                  } else if (attacker.getInventory().getItemInMainHand().getType().equals(Material.IRON_SHOVEL)
+                     && attacker.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§4Trident")) {
                      event.setDamage(3.5);
                   }
                }
@@ -305,7 +306,7 @@ public class AquaMan extends Hero {
    }
 
    public static ItemStack getTrident() {
-      ItemStack unibeam = new ItemStack(Material.IRON_SPADE);
+      ItemStack unibeam = new ItemStack(Material.IRON_SHOVEL);
       ItemMeta meta = unibeam.getItemMeta();
       meta.setDisplayName("§4Trident");
       unibeam.setItemMeta(meta);
@@ -313,7 +314,7 @@ public class AquaMan extends Hero {
    }
 
    public static ItemStack getWater() {
-      ItemStack water = new ItemStack(Material.INK_SACK, 1, (short)4);
+      ItemStack water = new ItemStack(Material.LAPIS_LAZULI);
       ItemMeta meta = water.getItemMeta();
       meta.setDisplayName("§bWater Control");
       ArrayList<String> loreList = new ArrayList<>();
@@ -326,8 +327,21 @@ public class AquaMan extends Hero {
       return water;
    }
 
+   /** Absorbed water, carried as ammo for the water powers. Water itself is no longer an item. */
+   public static ItemStack getWaterAmmo() {
+      ItemStack water = new ItemStack(Material.PRISMARINE_CRYSTALS);
+      ItemMeta meta = water.getItemMeta();
+      meta.setDisplayName("§bWater");
+      water.setItemMeta(meta);
+      return water;
+   }
+
+   private static boolean isWaterAmmo(ItemStack item) {
+      return item != null && item.getType() == Material.PRISMARINE_CRYSTALS;
+   }
+
    public static ItemStack getFish() {
-      ItemStack fish = new ItemStack(Material.COOKED_FISH);
+      ItemStack fish = new ItemStack(Material.COOKED_COD);
       ItemMeta meta = fish.getItemMeta();
       meta.setDisplayName("§bUse to start swimming");
       fish.setItemMeta(meta);
@@ -338,8 +352,8 @@ public class AquaMan extends Hero {
       SuperWars.Game game = plugin.getGame(player);
       if (game.getStarted) {
          player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 4), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 3), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 3), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
          if (player.getFoodLevel() < 20) {
             player.setFoodLevel(player.getFoodLevel() + 1);
          }

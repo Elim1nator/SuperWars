@@ -44,12 +44,12 @@ public class CaptainAmerica extends Hero {
                Location locF = player.getEyeLocation().toVector().add(player.getLocation().getDirection().multiply(1)).toLocation(player.getWorld());
                Location locB = player.getLocation().toVector().add(player.getLocation().getDirection().multiply(1)).toLocation(player.getWorld());
                if (player.isSprinting()
-                  && !plugin.transBlocks.contains(locF.getBlock().getTypeId())
-                  && !plugin.transBlocks.contains(locB.getBlock().getTypeId())) {
+                  && !plugin.transBlocks.contains(locF.getBlock().getType())
+                  && !plugin.transBlocks.contains(locB.getBlock().getType())) {
                   User userSprinter = game.getPlayerList.get(plugin.getIndex(player));
                   if (!userSprinter.isCooling("pound")) {
                      player.setVelocity(player.getLocation().getDirection().multiply(2));
-                     player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 20, 10), true);
+                     player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 20, 10), true);
                      locF.getWorld().createExplosion(locF, 2.0F);
                      locB.getWorld().createExplosion(locB, 2.0F);
                      this.quickCool(player, "pound", 5);
@@ -72,7 +72,7 @@ public class CaptainAmerica extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("CaptainAmerica") && game.getStarted) {
                try {
-                  ItemStack item = player.getItemInHand();
+                  ItemStack item = player.getInventory().getItemInMainHand();
                   String name = item.getItemMeta().getDisplayName();
                   if (item.getType().equals(Material.IRON_HOE) && name.contains("§9Gun")) {
                      name = name.replace("§9", "");
@@ -125,7 +125,7 @@ public class CaptainAmerica extends Hero {
                                  public void run() {
                                     try {
                                        player.playSound(player.getLocation(), Sound.BLOCK_WOODEN_DOOR_CLOSE, 1.0F, 3.0F);
-                                       player.playSound(player.getLocation(), Sound.BLOCK_NOTE_SNARE, 1.0F, 2.0F);
+                                       player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_SNARE, 1.0F, 2.0F);
                                        User user2 = game.getPlayerList.get(CaptainAmerica.plugin.getIndex(player));
                                        user2.stopCooling("gun");
 
@@ -152,13 +152,13 @@ public class CaptainAmerica extends Hero {
                      && player.isSneaking()) {
                      user.setCooling(true);
                      this.startCoolTimer(player, "Shield Throw", 20, 0);
-                     final Item dropped = player.getWorld().dropItem(player.getEyeLocation(), player.getItemInHand());
+                     final Item dropped = player.getWorld().dropItem(player.getEyeLocation(), player.getInventory().getItemInMainHand());
                      dropped.setVelocity(player.getLocation().getDirection().normalize().multiply(2));
                      ItemMeta m = dropped.getItemStack().getItemMeta();
                      m.setDisplayName("§7Thrown Shield");
                      dropped.getItemStack().setItemMeta(m);
                      dropped.getItemStack().setAmount(1);
-                     player.setItemInHand(null);
+                     player.getInventory().setItemInMainHand(null);
                      if (getTarget(player) != null) {
                         Entity attacked = getTarget(player);
                         if (attacked instanceof LivingEntity) {
@@ -173,7 +173,7 @@ public class CaptainAmerica extends Hero {
                               Location ex = dropped.getLocation();
                               dropped.remove();
                               ex.getWorld().createExplosion(ex, 2.0F);
-                              player.playSound(player.getLocation(), Sound.BLOCK_CLOTH_BREAK, 1.0F, 2.0F);
+                              player.playSound(player.getLocation(), Sound.BLOCK_WOOL_BREAK, 1.0F, 2.0F);
                               player.getInventory().addItem(new ItemStack[]{CaptainAmerica.this.getShield()});
                            } catch (Exception var2) {
                            }
@@ -212,7 +212,7 @@ public class CaptainAmerica extends Hero {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
                if (aHero.equals("CaptainAmerica") && game.getStarted) {
-                  ItemStack aItem = attacker.getItemInHand();
+                  ItemStack aItem = attacker.getInventory().getItemInMainHand();
                   if (aItem.getType().equals(Material.IRON_SWORD) && aItem.getItemMeta().getDisplayName().equals("§9Captain America's Shield")) {
                      event.setDamage(3.5);
                      eVictim.setVelocity(attacker.getLocation().getDirection().multiply(1.5));
@@ -239,7 +239,7 @@ public class CaptainAmerica extends Hero {
                }
 
                if (user.getHero().equals("CaptainAmerica") && game.getStarted) {
-                  ItemStack vItem = player.getItemInHand();
+                  ItemStack vItem = player.getInventory().getItemInMainHand();
                   if (vItem.getType().equals(Material.IRON_SWORD)
                      && vItem.getItemMeta().getDisplayName().equals("§9Captain America's Shield")
                      && player.isBlocking()) {
@@ -307,8 +307,8 @@ public class CaptainAmerica extends Hero {
       SuperWars.Game game = plugin.getGame(player);
       if (game.getStarted) {
          player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 2), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 3), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 3), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
       }
    }
 }

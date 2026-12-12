@@ -70,7 +70,7 @@ public class ScarletWitch extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("ScarletWitch") && game.getStarted) {
                try {
-                  ItemStack item = player.getItemInHand();
+                  ItemStack item = player.getInventory().getItemInMainHand();
                   String name = item.getItemMeta().getDisplayName();
                   if (item.getType().equals(Material.REDSTONE_BLOCK) && name.contains("§cReality Bender")) {
                      event.setCancelled(true);
@@ -92,7 +92,7 @@ public class ScarletWitch extends Hero {
 
                            for (Entity ex : player.getNearbyEntities(9.0, 9.0, 9.0)) {
                               if (ex instanceof LivingEntity) {
-                                 ((LivingEntity)ex).addPotionEffect(new PotionEffect(PotionEffectType.CONFUSION, 100, 5, true));
+                                 ((LivingEntity)ex).addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 100, 5, true));
                                  ((LivingEntity)ex).setVelocity(player.getLocation().toVector().subtract(player.getLocation().toVector()));
                                  ((LivingEntity)ex).damage(4.0);
                               }
@@ -102,7 +102,7 @@ public class ScarletWitch extends Hero {
                         user.setCooling(true);
                         this.startCoolTimer(player, "Reality Bend", 15, 0);
                      }
-                  } else if (item.getType().equals(Material.INK_SACK) && name.contains("§cHex")) {
+                  } else if (item.getType().equals(Material.RED_DYE) && name.contains("§cHex")) {
                      event.setCancelled(true);
                      if (!user.isCooling("bolt")) {
                         if (event.getAction().equals(Action.RIGHT_CLICK_AIR) || event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
@@ -116,16 +116,16 @@ public class ScarletWitch extends Hero {
                   } else if (item.getType().equals(Material.FEATHER) && name.contains("§7Flight")) {
                      String newState = "off";
                      if (name.contains("on")) {
-                        player.setItemInHand(this.getFly("hover"));
+                        player.getInventory().setItemInMainHand(this.getFly("hover"));
                         newState = "hover";
                         player.setAllowFlight(true);
                         player.setFlying(true);
                      } else if (name.contains("off")) {
-                        player.setItemInHand(this.getFly("on"));
+                        player.getInventory().setItemInMainHand(this.getFly("on"));
                         newState = "on";
                         player.setAllowFlight(true);
                      } else if (name.contains("hover")) {
-                        player.setItemInHand(this.getFly("off"));
+                        player.getInventory().setItemInMainHand(this.getFly("off"));
                         newState = "off";
                         player.setAllowFlight(false);
                      }
@@ -146,7 +146,7 @@ public class ScarletWitch extends Hero {
       for (double x = l.getX() - 10.0; x < l.getX() + 10.0; x++) {
          for (double z = l.getZ() - 10.0; z < l.getZ() + 10.0; z++) {
             Location tmp = new Location(p.getWorld(), x, 1.0, z);
-            if (!tmp.getWorld().getHighestBlockAt(tmp).getType().equals(Material.AIR)) {
+            if (!tmp.getWorld().getHighestBlockAt(tmp).getType().isAir()) {
                Location newLoc = new Location(p.getWorld(), x, tmp.getWorld().getHighestBlockYAt(tmp) + 1, z);
                lList.add(newLoc);
             }
@@ -180,7 +180,7 @@ public class ScarletWitch extends Hero {
    }
 
    public void shootHex(Player player, boolean orb) {
-      final Item bolt = player.getWorld().dropItem(player.getEyeLocation(), player.getItemInHand());
+      final Item bolt = player.getWorld().dropItem(player.getEyeLocation(), player.getInventory().getItemInMainHand());
       bolt.setVelocity(player.getLocation().getDirection().normalize().multiply(1.8));
       ItemMeta m = bolt.getItemStack().getItemMeta();
       m.setDisplayName("§7Thrown Shield");
@@ -213,7 +213,7 @@ public class ScarletWitch extends Hero {
                tmp.add(e.getUniqueId());
                if (orb) {
                   ((LivingEntity)e).damage(1.0);
-                  ((LivingEntity)e).addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 40, 5), true);
+                  ((LivingEntity)e).addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 5), true);
                   ((LivingEntity)e).addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 100, 5), true);
                } else {
                   ((LivingEntity)e).damage(3.0);
@@ -270,7 +270,7 @@ public class ScarletWitch extends Hero {
    }
 
    public ItemStack getHexBolt() {
-      ItemStack bolt = new ItemStack(351, 1, (short)1);
+      ItemStack bolt = new ItemStack(Material.RED_DYE);
       ItemMeta meta = bolt.getItemMeta();
       meta.setDisplayName("§cHex");
       ArrayList<String> loreList = new ArrayList<>();
@@ -304,10 +304,10 @@ public class ScarletWitch extends Hero {
          SuperWars.Game game = plugin.getGame(player);
          if (game.getStarted) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 1), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
             Location l = player.getLocation();
             l.setY(l.getY() - 1.0);
-            if (!l.getBlock().getType().equals(Material.AIR)) {
+            if (!l.getBlock().getType().isAir()) {
                User user = game.getPlayerList.get(plugin.getIndex(player));
                user.setString("off");
                player.setAllowFlight(false);

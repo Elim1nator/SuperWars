@@ -50,7 +50,7 @@ public class GreenLantern extends Hero {
             Location l = player.getLocation();
             l.setY(l.getY() - 2.0);
             Block b = l.getBlock();
-            if (b.getType().equals(Material.AIR)) {
+            if (b.getType().isAir()) {
                player.setAllowFlight(true);
             } else {
                player.setAllowFlight(false);
@@ -70,7 +70,7 @@ public class GreenLantern extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("GreenLantern") && game.getStarted) {
                try {
-                  ItemStack h = player.getItemInHand();
+                  ItemStack h = player.getInventory().getItemInMainHand();
                   if (h.getType().equals(Material.EMERALD_BLOCK) && h.getItemMeta().getDisplayName().equals("§aHardLight Blocks")) {
                      if (!user.isCooling() && event.getAction().equals(Action.RIGHT_CLICK_AIR) && player.isSneaking()) {
                         if (getTarget(player) != null) {
@@ -79,52 +79,52 @@ public class GreenLantern extends Hero {
                               Player p = (Player)attacked;
                               Block head = p.getEyeLocation().getBlock();
                               Block feet = p.getLocation().getBlock();
-                              if (feet.getRelative(BlockFace.DOWN).getType().equals(Material.AIR)) {
+                              if (feet.getRelative(BlockFace.DOWN).getType().isAir()) {
                                  feet.getRelative(BlockFace.DOWN).setType(Material.EMERALD_BLOCK);
                                  this.setAir(feet.getRelative(BlockFace.DOWN), 6);
                               }
 
-                              if (feet.getRelative(BlockFace.NORTH).getType().equals(Material.AIR)) {
+                              if (feet.getRelative(BlockFace.NORTH).getType().isAir()) {
                                  feet.getRelative(BlockFace.NORTH).setType(Material.EMERALD_BLOCK);
                                  this.setAir(feet.getRelative(BlockFace.NORTH), 6);
                               }
 
-                              if (feet.getRelative(BlockFace.EAST).getType().equals(Material.AIR)) {
+                              if (feet.getRelative(BlockFace.EAST).getType().isAir()) {
                                  feet.getRelative(BlockFace.EAST).setType(Material.EMERALD_BLOCK);
                                  this.setAir(feet.getRelative(BlockFace.EAST), 6);
                               }
 
-                              if (feet.getRelative(BlockFace.SOUTH).getType().equals(Material.AIR)) {
+                              if (feet.getRelative(BlockFace.SOUTH).getType().isAir()) {
                                  feet.getRelative(BlockFace.SOUTH).setType(Material.EMERALD_BLOCK);
                                  this.setAir(feet.getRelative(BlockFace.SOUTH), 6);
                               }
 
-                              if (feet.getRelative(BlockFace.WEST).getType().equals(Material.AIR)) {
+                              if (feet.getRelative(BlockFace.WEST).getType().isAir()) {
                                  feet.getRelative(BlockFace.WEST).setType(Material.EMERALD_BLOCK);
                                  this.setAir(feet.getRelative(BlockFace.WEST), 6);
                               }
 
-                              if (head.getRelative(BlockFace.UP).getType().equals(Material.AIR)) {
+                              if (head.getRelative(BlockFace.UP).getType().isAir()) {
                                  head.getRelative(BlockFace.UP).setType(Material.EMERALD_BLOCK);
                                  this.setAir(head.getRelative(BlockFace.UP), 6);
                               }
 
-                              if (head.getRelative(BlockFace.NORTH).getType().equals(Material.AIR)) {
+                              if (head.getRelative(BlockFace.NORTH).getType().isAir()) {
                                  head.getRelative(BlockFace.NORTH).setType(Material.EMERALD_BLOCK);
                                  this.setAir(head.getRelative(BlockFace.NORTH), 6);
                               }
 
-                              if (head.getRelative(BlockFace.EAST).getType().equals(Material.AIR)) {
+                              if (head.getRelative(BlockFace.EAST).getType().isAir()) {
                                  head.getRelative(BlockFace.EAST).setType(Material.EMERALD_BLOCK);
                                  this.setAir(head.getRelative(BlockFace.EAST), 6);
                               }
 
-                              if (head.getRelative(BlockFace.SOUTH).getType().equals(Material.AIR)) {
+                              if (head.getRelative(BlockFace.SOUTH).getType().isAir()) {
                                  head.getRelative(BlockFace.SOUTH).setType(Material.EMERALD_BLOCK);
                                  this.setAir(head.getRelative(BlockFace.SOUTH), 6);
                               }
 
-                              if (head.getRelative(BlockFace.WEST).getType().equals(Material.AIR)) {
+                              if (head.getRelative(BlockFace.WEST).getType().isAir()) {
                                  head.getRelative(BlockFace.WEST).setType(Material.EMERALD_BLOCK);
                                  this.setAir(head.getRelative(BlockFace.WEST), 6);
                               }
@@ -135,7 +135,7 @@ public class GreenLantern extends Hero {
                         }
                      } else if (event.getAction().equals(Action.RIGHT_CLICK_AIR)) {
                         Block clickedlBlock = player.getTargetBlock(null, 200);
-                        if (clickedlBlock.getType().equals(Material.AIR)) {
+                        if (clickedlBlock.getType().isAir()) {
                            return;
                         }
 
@@ -165,7 +165,7 @@ public class GreenLantern extends Hero {
                         );
 
                         for (distanceBlock newNum : theDistance) {
-                           if (newNum.distance < smallest.distance && newNum.location.getBlock().getType().equals(Material.AIR)) {
+                           if (newNum.distance < smallest.distance && newNum.location.getBlock().getType().isAir()) {
                               smallest = newNum;
                            }
                         }
@@ -182,22 +182,22 @@ public class GreenLantern extends Hero {
                            }, 600L);
                         }
                      } else if (event.getAction().equals(Action.LEFT_CLICK_AIR) && player.isSneaking()) {
-                        player.setItemInHand(this.getSword());
+                        player.getInventory().setItemInMainHand(this.getSword());
                         player.updateInventory();
                      } else if (event.getAction().equals(Action.LEFT_CLICK_AIR) && !user.isCooling("throwBlock")) {
                         this.quickCool(player, "throwBlock", 5);
                         FallingBlock block = event.getPlayer()
                            .getWorld()
                            .spawnFallingBlock(
-                              event.getPlayer().getEyeLocation(), player.getItemInHand().getType(), (byte)player.getItemInHand().getDurability()
+                              event.getPlayer().getEyeLocation(), player.getInventory().getItemInMainHand().getType(), (byte)player.getInventory().getItemInMainHand().getDurability()
                            );
                         block.setVelocity(player.getLocation().getDirection().multiply(1.5));
                         this.entityCauseDamage(player, block, 4);
                      }
                   } else if (h.getType().equals(Material.DIAMOND_SWORD) && player.isSneaking() && h.getItemMeta().getDisplayName().equals("§aHardLight sword")) {
-                     player.setItemInHand(this.getBuild());
+                     player.getInventory().setItemInMainHand(this.getBuild());
                      player.updateInventory();
-                  } else if (player.getItemInHand().getType().equals(Material.SLIME_BALL) && h.getItemMeta().getDisplayName().equals("§aGreen Light Beam")) {
+                  } else if (player.getInventory().getItemInMainHand().getType().equals(Material.SLIME_BALL) && h.getItemMeta().getDisplayName().equals("§aGreen Light Beam")) {
                      if (event.getAction().equals(Action.RIGHT_CLICK_AIR) && !user.isCooling("shoot")) {
                         this.quickCool(player, "shoot", 5);
                         Location eyeLoc = player.getEyeLocation();
@@ -223,12 +223,12 @@ public class GreenLantern extends Hero {
                         for (int i = 1; i <= 50; i++) {
                            Location loc = new Location(player.getWorld(), px + i * x, py + i * z, pz + i * y);
                            plugin.displayParticles("SLIME", loc, 1.0, 3);
-                           if (loc.getBlock().getType() != Material.AIR) {
+                           if (!loc.getBlock().getType().isAir()) {
                               i = 50;
                            }
                         }
                      }
-                  } else if (player.getItemInHand().getType().equals(Material.EMERALD) && h.getItemMeta().getDisplayName().equals("§aLevitate")) {
+                  } else if (player.getInventory().getItemInMainHand().getType().equals(Material.EMERALD) && h.getItemMeta().getDisplayName().equals("§aLevitate")) {
                      if (event.getAction().equals(Action.RIGHT_CLICK_AIR) || event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
                         Vector v = player.getVelocity();
                         v = v.setY(1);
@@ -238,7 +238,7 @@ public class GreenLantern extends Hero {
                         Location hl = feetx.getLocation();
                         hl.setY(hl.getY() + 1.0);
                         Block headx = hl.getBlock();
-                        if (plugin.transBlocks.contains(headx.getTypeId()) && plugin.transBlocks.contains(feetx.getTypeId())) {
+                        if (plugin.transBlocks.contains(headx.getType()) && plugin.transBlocks.contains(feetx.getType())) {
                            player.teleport(feetx.getLocation());
                         }
                      }
@@ -260,7 +260,7 @@ public class GreenLantern extends Hero {
          User user = game.getPlayerList.get(plugin.getIndex(player));
          if (user.getHero().equals("GreenLantern") && game.getStarted) {
             try {
-               ItemStack h = player.getItemInHand();
+               ItemStack h = player.getInventory().getItemInMainHand();
                if (h.getType().equals(Material.EMERALD_BLOCK) && h.getItemMeta().getDisplayName().equals("§aHardLight Blocks")) {
                   player.getInventory().addItem(new ItemStack[]{h});
                   player.updateInventory();
@@ -276,7 +276,7 @@ public class GreenLantern extends Hero {
       priority = EventPriority.NORMAL
    )
    public void onFallingBlockLand(final EntityChangeBlockEvent event) {
-      if (event.getEntity() instanceof FallingBlock && event.getBlock().getType() == Material.AIR) {
+      if (event.getEntity() instanceof FallingBlock && event.getBlock().getType().isAir()) {
          Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(plugin, new Runnable() {
             @Override
             public void run() {
@@ -330,10 +330,10 @@ public class GreenLantern extends Hero {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
                if (aHero.equals("GreenLantern") && game.getStarted) {
-                  if (attacker.getItemInHand().getType().equals(Material.AIR)) {
+                  if (attacker.getInventory().getItemInMainHand().getType().isAir()) {
                      event.setDamage(2.0);
-                  } else if (attacker.getItemInHand().getType().equals(Material.DIAMOND_SWORD)
-                     && attacker.getItemInHand().getItemMeta().getDisplayName().equals("§aHardLight sword")) {
+                  } else if (attacker.getInventory().getItemInMainHand().getType().equals(Material.DIAMOND_SWORD)
+                     && attacker.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§aHardLight sword")) {
                      event.setDamage(3.5);
                   }
                }
@@ -398,8 +398,8 @@ public class GreenLantern extends Hero {
       SuperWars.Game game = plugin.getGame(player);
       if (game.getStarted) {
          player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 3), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 1), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 1), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
       }
    }
 }

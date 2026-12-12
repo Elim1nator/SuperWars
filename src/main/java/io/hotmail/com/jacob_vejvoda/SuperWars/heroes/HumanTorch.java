@@ -62,7 +62,7 @@ public class HumanTorch extends Hero {
             if (user.getHero().equals("HumanTorch") && game.getStarted) {
                try {
                   event.setCancelled(true);
-                  ItemStack it = player.getItemInHand();
+                  ItemStack it = player.getInventory().getItemInMainHand();
                   if (it.getType().equals(Material.BLAZE_POWDER) && it.getItemMeta().getDisplayName().equals("§cFire Control") && !user.isSneaking()) {
                      boolean shot = false;
                      boolean type = false;
@@ -74,7 +74,7 @@ public class HumanTorch extends Hero {
                            player.setAllowFlight(false);
                         } else {
                            user.setJumping(true);
-                           if (!plugin.getConfig().getBoolean("useHeroDisguises")) {
+                           if (!plugin.skins.active()) {
                               ItemStack helm = new ItemStack(Material.LEATHER_HELMET);
                               ItemStack ches = new ItemStack(Material.LEATHER_CHESTPLATE);
                               ItemStack pant = new ItemStack(Material.LEATHER_LEGGINGS);
@@ -84,10 +84,10 @@ public class HumanTorch extends Hero {
                               plugin.dye(ches, fireRed);
                               plugin.dye(pant, fireRed);
                               plugin.dye(boot, fireRed);
-                              helm.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, 5);
-                              ches.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, 5);
-                              pant.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, 5);
-                              boot.addUnsafeEnchantment(Enchantment.PROTECTION_ENVIRONMENTAL, 5);
+                              helm.addUnsafeEnchantment(Enchantment.PROTECTION, 5);
+                              ches.addUnsafeEnchantment(Enchantment.PROTECTION, 5);
+                              pant.addUnsafeEnchantment(Enchantment.PROTECTION, 5);
+                              boot.addUnsafeEnchantment(Enchantment.PROTECTION, 5);
                               player.getInventory().setHelmet(helm);
                               player.getInventory().setChestplate(ches);
                               player.getInventory().setLeggings(pant);
@@ -110,7 +110,7 @@ public class HumanTorch extends Hero {
                      }
 
                      if (shot) {
-                        Item fireball = player.getWorld().dropItem(player.getEyeLocation(), new ItemStack(Material.INK_SACK, 1, (short)14));
+                        Item fireball = player.getWorld().dropItem(player.getEyeLocation(), new ItemStack(Material.ORANGE_DYE));
                         fireball.setVelocity(player.getLocation().getDirection().normalize().multiply(2));
                         ItemMeta m = fireball.getItemStack().getItemMeta();
                         m.setDisplayName("§7Thrown Shield");
@@ -130,7 +130,7 @@ public class HumanTorch extends Hero {
                            }
                         }, 40L);
                      }
-                  } else if (it.getType().equals(Material.FIREBALL) && it.getItemMeta().getDisplayName().equals("§cFire Ball")) {
+                  } else if (it.getType().equals(Material.FIRE_CHARGE) && it.getItemMeta().getDisplayName().equals("§cFire Ball")) {
                      if (!event.getAction().equals(Action.RIGHT_CLICK_AIR) && !event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
                         if ((event.getAction().equals(Action.LEFT_CLICK_AIR) || event.getAction().equals(Action.LEFT_CLICK_BLOCK))
                            && !user.isCooling()
@@ -166,7 +166,7 @@ public class HumanTorch extends Hero {
          } else {
             plugin.displayParticles("LARGE_EXPLODE", s.getLocation(), 1.0, 2);
             Block clickedlBlock = s.getLocation().getBlock();
-            if (clickedlBlock.getType().equals(Material.AIR)) {
+            if (clickedlBlock.getType().isAir()) {
                clickedlBlock.setType(Material.FIRE);
             }
 
@@ -190,7 +190,7 @@ public class HumanTorch extends Hero {
                   for (int z = finalZ - radius; z <= finalZ + radius; z++) {
                      Location loc = new Location(s.getWorld(), x, y, z);
                      Block block = loc.getBlock();
-                     if (block.getType().equals(Material.STATIONARY_WATER) || block.getType().equals(Material.WATER)) {
+                     if (block.getType().equals(Material.WATER)) {
                         block.setType(Material.AIR);
                      }
                   }
@@ -293,7 +293,7 @@ public class HumanTorch extends Hero {
             if (plugin.getGame(attacker) != null) {
                SuperWars.Game game = plugin.getGame(attacker);
                User user = game.getPlayerList.get(plugin.getIndex(attacker));
-               if (user.getHero().equals("HumanTorch") && game.getStarted && attacker.getItemInHand().getType().equals(Material.AIR)) {
+               if (user.getHero().equals("HumanTorch") && game.getStarted && attacker.getInventory().getItemInMainHand().getType().isAir()) {
                   event.setDamage(2.0);
                   eVictim.setFireTicks(60);
                }
@@ -343,7 +343,7 @@ public class HumanTorch extends Hero {
    }
 
    public ItemStack getCharge() {
-      ItemStack pulsars = new ItemStack(Material.FIREBALL);
+      ItemStack pulsars = new ItemStack(Material.FIRE_CHARGE);
       ItemMeta meta = pulsars.getItemMeta();
       meta.setDisplayName("§cFire Ball");
       ArrayList<String> loreList = new ArrayList<>();
@@ -359,9 +359,9 @@ public class HumanTorch extends Hero {
          SuperWars.Game game = plugin.getGame(player);
          if (game.getStarted) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 1), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 1), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 1), true);
             player.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 220, 1), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(3.0 * plugin.getArmour())), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(3.0 * plugin.getArmour())), true);
             player.setFireTicks(220);
             this.showFire(player, 0);
 
@@ -373,7 +373,7 @@ public class HumanTorch extends Hero {
 
             Location l = player.getLocation();
             l.setY(l.getY() - 1.0);
-            if (!l.getBlock().getType().equals(Material.AIR)) {
+            if (!l.getBlock().getType().isAir()) {
                User user = game.getPlayerList.get(plugin.getIndex(player));
                user.setJumping(false);
             }
@@ -389,7 +389,7 @@ public class HumanTorch extends Hero {
             p.getWorld().playEffect(p.getLocation(), Effect.MOBSPAWNER_FLAMES, 1, 256);
             plugin.displayParticles("LAVA_SPARK", p.getLocation(), 0.0, 1);
             Location l = p.getLocation();
-            if (l.getBlock().getType().equals(Material.WATER) || l.getBlock().getType().equals(Material.STATIONARY_WATER)) {
+            if (l.getBlock().getType().equals(Material.WATER)) {
                p.damage(Math.round(1.0F));
             }
 

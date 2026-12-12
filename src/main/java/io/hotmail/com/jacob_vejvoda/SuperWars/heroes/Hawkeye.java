@@ -41,22 +41,22 @@ public class Hawkeye extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("Hawkeye") && game.getStarted) {
                try {
-                  ItemStack i = player.getItemInHand();
+                  ItemStack i = player.getInventory().getItemInMainHand();
                   if (i.getType().equals(Material.ARROW)) {
                      if (i.getItemMeta().getDisplayName().contains("§7Fire")) {
-                        player.setItemInHand(this.getArrow2());
+                        player.getInventory().setItemInMainHand(this.getArrow2());
                      } else if (i.getItemMeta().getDisplayName().contains("§7Explosive")) {
-                        player.setItemInHand(this.getArrow3());
+                        player.getInventory().setItemInMainHand(this.getArrow3());
                      } else if (i.getItemMeta().getDisplayName().contains("§7Toxic")) {
-                        player.setItemInHand(this.getArrow5());
+                        player.getInventory().setItemInMainHand(this.getArrow5());
                      } else if (i.getItemMeta().getDisplayName().contains("§7Paralisis")) {
-                        player.setItemInHand(this.getArrow6());
+                        player.getInventory().setItemInMainHand(this.getArrow6());
                      } else if (i.getItemMeta().getDisplayName().contains("§7Grapple")) {
-                        player.setItemInHand(this.getArrow4());
+                        player.getInventory().setItemInMainHand(this.getArrow4());
                      } else if (i.getItemMeta().getDisplayName().contains("§7Normal")) {
-                        player.setItemInHand(this.getArrow7());
+                        player.getInventory().setItemInMainHand(this.getArrow7());
                      } else if (i.getItemMeta().getDisplayName().contains("§7Lava")) {
-                        player.setItemInHand(this.getArrow1());
+                        player.getInventory().setItemInMainHand(this.getArrow1());
                      }
                   } else if (i.getType().equals(Material.BOW)) {
                      event.setCancelled(true);
@@ -240,7 +240,7 @@ public class Hawkeye extends Hero {
                      ((LivingEntity)eVictim).addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 80, 1), true);
                      difArrow = true;
                   } else if (user.getString().equals("Paralisis")) {
-                     ((LivingEntity)eVictim).addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 60, 5), true);
+                     ((LivingEntity)eVictim).addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 5), true);
                      difArrow = true;
                   } else if (user.getString().equals("Grapple")) {
                      this.hookPull(eVictim, shooter.getLocation());
@@ -268,7 +268,7 @@ public class Hawkeye extends Hero {
             if (plugin.getGame(attacker) != null) {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
-               if (aHero.equals("Hawkeye") && game.getStarted && attacker.getItemInHand().getType().equals(Material.AIR)) {
+               if (aHero.equals("Hawkeye") && game.getStarted && attacker.getInventory().getItemInMainHand().getType().isAir()) {
                   event.setDamage(2.0);
                }
             }
@@ -411,8 +411,8 @@ public class Hawkeye extends Hero {
       SuperWars.Game game = plugin.getGame(player);
       if (game.getStarted) {
          player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 4), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 2), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(3.0 * plugin.getArmour())), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 2), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(3.0 * plugin.getArmour())), true);
          this.arrowTask(player);
          Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(plugin, new Runnable() {
             @Override

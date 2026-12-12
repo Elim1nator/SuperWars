@@ -4,10 +4,6 @@ import io.hotmail.com.jacob_vejvoda.SuperWars.SuperWars;
 import io.hotmail.com.jacob_vejvoda.SuperWars.User;
 import java.util.ArrayList;
 import java.util.Arrays;
-import me.libraryaddict.disguise.DisguiseAPI;
-import me.libraryaddict.disguise.disguisetypes.Disguise;
-import me.libraryaddict.disguise.disguisetypes.DisguiseType;
-import me.libraryaddict.disguise.disguisetypes.MobDisguise;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -41,7 +37,7 @@ public class Loki extends Hero {
          final User user = game.getPlayerList.get(plugin.getIndex(p));
          if (user.getHero().equals("Loki") && game.getStarted) {
             try {
-               ItemStack it = p.getItemInHand();
+               ItemStack it = p.getInventory().getItemInMainHand();
                if (it.getType().equals(Material.BLAZE_ROD) && it.getItemMeta().getDisplayName().equals("§6Sceptre")) {
                   if (!e.getAction().equals(Action.RIGHT_CLICK_AIR) && !e.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
                      if (e.getAction().equals(Action.LEFT_CLICK_AIR) || e.getAction().equals(Action.LEFT_CLICK_BLOCK)) {
@@ -57,7 +53,7 @@ public class Loki extends Hero {
                               }
                            }
                         } else {
-                           if (!plugin.getConfig().getBoolean("useHeroDisguises")) {
+                           if (!plugin.skins.active()) {
                               p.getInventory().setHelmet(null);
                               p.getInventory().setChestplate(null);
                               p.getInventory().setLeggings(null);
@@ -79,9 +75,9 @@ public class Loki extends Hero {
                      }
                   } else if (p.isSneaking()) {
                      Location l = p.getTargetBlock(null, 250).getLocation();
-                     if (!l.getBlock().getType().equals(Material.AIR)) {
+                     if (!l.getBlock().getType().isAir()) {
                         l.setY(l.getY() + 1.0);
-                        if (l.getBlock().getType().equals(Material.AIR)) {
+                        if (l.getBlock().getType().isAir()) {
                            p.teleport(l);
                         }
                      }
@@ -99,7 +95,7 @@ public class Loki extends Hero {
                      for (int i = 1; i <= 50; i++) {
                         Location loc = new Location(p.getWorld(), px + i * x, py + i * z, pz + i * y);
                         plugin.displayParticles("ENCHANT_CRITS", loc, 0.0, 10);
-                        if (loc.getBlock().getType() != Material.AIR) {
+                        if (!loc.getBlock().getType().isAir()) {
                            i = 50;
                         }
                      }
@@ -116,58 +112,33 @@ public class Loki extends Hero {
                } else if (!user.isCooling()
                   && it.getType().equals(Material.GOLD_NUGGET)
                   && it.getItemMeta().getDisplayName().equals("§6Shape Shifting")
-                  && plugin.getConfig().getBoolean("useHeroDisguises")) {
+                  && plugin.skins.active()) {
                   if (!e.getAction().equals(Action.RIGHT_CLICK_AIR) && !e.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
                      if (e.getAction().equals(Action.LEFT_CLICK_AIR) || e.getAction().equals(Action.LEFT_CLICK_BLOCK)) {
-                        final ArrayList<Wolf> pzl = new ArrayList<>();
-                        String hero = user.getHero();
-
-                        for (int ix = 0; ix < 3; ix++) {
-                           Wolf w = (Wolf)p.getWorld().spawnEntity(p.getLocation(), EntityType.WOLF);
-                           pzl.add(w);
-                           w.setMaxHealth(20.0);
-                           w.setHealth(20.0);
-                           w.setAdult();
-                           w.setOwner(p);
-                           plugin.disguise(w, hero);
-                        }
-
+                        user.setCooling(true);
+                        plugin.skins.spawnDecoys(p, user.getHero(), 3, 400, decoys -> {
+                           if (decoys.isEmpty()) {
+                              user.setCooling(false);
+                              p.sendMessage("§2SuperWars: §cThis server can't make copies of you.");
+                           } else {
+                              this.startCoolTimer(p, "Shape Shifting", 40, 0);
+                           }
+                        });
+                     }
+                  } else if (getTarget(p) instanceof LivingEntity target) {
+                     if (plugin.skins.disguiseAs(p, target)) {
                         user.setCooling(true);
                         this.startCoolTimer(p, "Shape Shifting", 40, 0);
-                        Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(plugin, new Runnable() {
-                           @Override
-                           public void run() {
-                              try {
-                                 for (Entity e : pzl) {
-                                    e.remove();
-                                 }
-                              } catch (Exception var3) {
-                              }
+                        final String hero = user.getHero();
+                        Bukkit.getServer().getScheduler().runTaskLater(plugin, () -> {
+                           if (p.isOnline() && hero.equals(plugin.getHero(p)) && plugin.getGame(p) != null) {
+                              plugin.skins.resetSkin(p);
+                              plugin.skins.applyHeroSkin(p, hero);
                            }
                         }, 400L);
-                     }
-                  } else if (getTarget(p) != null && getTarget(p) instanceof LivingEntity) {
-                     LivingEntity target = (LivingEntity)getTarget(p);
-                     Disguise dis;
-                     if (DisguiseAPI.getDisguise(target) != null) {
-                        dis = DisguiseAPI.getDisguise(target);
                      } else {
-                        dis = new MobDisguise(DisguiseType.getType(target));
+                        p.sendMessage("§2SuperWars: §cYou can't shift into that here.");
                      }
-
-                     DisguiseAPI.disguiseToAll(p, dis);
-                     user.setCooling(true);
-                     this.startCoolTimer(p, "Shape Shifting", 40, 0);
-                     final String hero = user.getHero();
-                     Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(plugin, new Runnable() {
-                        @Override
-                        public void run() {
-                           try {
-                              Loki.plugin.disguise(p, hero);
-                           } catch (Exception var2) {
-                           }
-                        }
-                     }, 400L);
                   }
                }
             } catch (Exception var26) {
@@ -201,8 +172,8 @@ public class Loki extends Hero {
          SuperWars.Game game = plugin.getGame(player);
          if (game.getStarted) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 2), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 1), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 1), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
          }
       } catch (Exception var3) {
       }

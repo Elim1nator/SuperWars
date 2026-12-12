@@ -47,7 +47,7 @@ public class Flash extends Hero {
          User user = game.getPlayerList.get(plugin.getIndex(player));
          if (!user.getHero().equals("Flash") && game.getStarted) {
             for (PotionEffect effect : player.getActivePotionEffects()) {
-               if (effect.getType().equals(PotionEffectType.SLOW_DIGGING)) {
+               if (effect.getType().equals(PotionEffectType.MINING_FATIGUE)) {
                   event.setCancelled(true);
                   return;
                }
@@ -55,7 +55,7 @@ public class Flash extends Hero {
          } else if (user.getHero().equals("Flash") && game.getStarted && user.isJumping()) {
             Location l = player.getLocation();
             l.setY(l.getY() - 1.0);
-            if (!l.getBlock().getType().equals(Material.AIR)) {
+            if (!l.getBlock().getType().isAir()) {
                Vector v = player.getLocation().getDirection().multiply(2);
                player.setVelocity(v);
             }
@@ -74,13 +74,13 @@ public class Flash extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("Flash") && game.getStarted) {
                try {
-                  ItemStack it = player.getItemInHand();
+                  ItemStack it = player.getInventory().getItemInMainHand();
                   if (it.getType().equals(Material.FEATHER) && it.getItemMeta().getDisplayName().equals("§4Super Speed - on")) {
                      ItemStack flyTog = new ItemStack(Material.ANVIL, 1);
                      ItemMeta meta = flyTog.getItemMeta();
                      meta.setDisplayName("§4Super Speed - off");
                      flyTog.setItemMeta(meta);
-                     player.setItemInHand(flyTog);
+                     player.getInventory().setItemInMainHand(flyTog);
                      user.setJumping(true);
                      player.setAllowFlight(false);
                   } else if (it.getType().equals(Material.ANVIL) && it.getItemMeta().getDisplayName().equals("§4Super Speed - off")) {
@@ -89,7 +89,7 @@ public class Flash extends Hero {
                      ItemMeta meta = flyTog.getItemMeta();
                      meta.setDisplayName("§4Super Speed - on");
                      flyTog.setItemMeta(meta);
-                     player.setItemInHand(flyTog);
+                     player.getInventory().setItemInMainHand(flyTog);
                      user.setJumping(false);
                      player.setAllowFlight(true);
                   } else if (it.getType().equals(Material.GLOWSTONE_DUST) && it.getItemMeta().getDisplayName().equals("§eActions")) {
@@ -129,14 +129,14 @@ public class Flash extends Hero {
                         Location hl = feet.getLocation();
                         hl.setY(hl.getY() + 1.0);
                         Block head = hl.getBlock();
-                        if (plugin.transBlocks.contains(head.getTypeId()) && plugin.transBlocks.contains(feet.getTypeId())) {
+                        if (plugin.transBlocks.contains(head.getType()) && plugin.transBlocks.contains(feet.getType())) {
                            player.teleport(feet.getLocation());
                         }
                      }
-                  } else if (!user.isCooling() && it.getType().equals(Material.WATCH) && it.getItemMeta().getDisplayName().equals("§4Stop Time")) {
+                  } else if (!user.isCooling() && it.getType().equals(Material.CLOCK) && it.getItemMeta().getDisplayName().equals("§4Stop Time")) {
                      for (User u : game.getPlayerList) {
                         if (!u.getHero().equals("Flash")) {
-                           u.getPlayer().addPotionEffect(new PotionEffect(PotionEffectType.SLOW_DIGGING, 160, 9), true);
+                           u.getPlayer().addPotionEffect(new PotionEffect(PotionEffectType.MINING_FATIGUE, 160, 9), true);
                         }
                      }
 
@@ -154,7 +154,7 @@ public class Flash extends Hero {
                }
             } else if (!user.getHero().equals("Flash") && game.getStarted) {
                for (PotionEffect effect : player.getActivePotionEffects()) {
-                  if (effect.getType().equals(PotionEffectType.SLOW_DIGGING)) {
+                  if (effect.getType().equals(PotionEffectType.MINING_FATIGUE)) {
                      event.setCancelled(true);
                      return;
                   }
@@ -216,7 +216,7 @@ public class Flash extends Hero {
             if (plugin.getGame(attacker) != null) {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
-               if (aHero.equals("Flash") && game.getStarted && attacker.getItemInHand().getType().equals(Material.GLOWSTONE_DUST)) {
+               if (aHero.equals("Flash") && game.getStarted && attacker.getInventory().getItemInMainHand().getType().equals(Material.GLOWSTONE_DUST)) {
                   event.setDamage(2.0);
                   eVictim.setVelocity(attacker.getLocation().getDirection().multiply(0.3));
                }
@@ -282,7 +282,7 @@ public class Flash extends Hero {
    }
 
    public ItemStack getTime() {
-      ItemStack time = new ItemStack(Material.WATCH);
+      ItemStack time = new ItemStack(Material.CLOCK);
       ItemMeta meta = time.getItemMeta();
       meta.setDisplayName("§4Stop Time");
       time.setItemMeta(meta);
@@ -294,8 +294,8 @@ public class Flash extends Hero {
          SuperWars.Game game = plugin.getGame(player);
          if (game.getStarted) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 3), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 1), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 1), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
          }
       } catch (Exception var3) {
       }

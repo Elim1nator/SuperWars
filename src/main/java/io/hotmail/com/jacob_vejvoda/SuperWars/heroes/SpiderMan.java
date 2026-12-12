@@ -10,6 +10,8 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.MultipleFacing;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -50,29 +52,23 @@ public class SpiderMan extends Hero {
             Block fix = player.getLocation().getBlock();
             if (plugin.climbHeros.contains(hero)
                && game.getStarted
-               && !fix.getType().equals(Material.STONE_PLATE)
-               && !fix.getType().equals(Material.WOOD_PLATE)) {
+               && !fix.getType().equals(Material.STONE_PRESSURE_PLATE)
+               && !fix.getType().equals(Material.OAK_PRESSURE_PLATE)) {
                BlockFace bf = this.yawToFace(player.getLocation().getYaw());
                Block block = player.getLocation().getBlock().getRelative(bf);
-               if (block.getType() != Material.AIR) {
+               if (!block.getType().isAir()) {
                   for (int i = 0; i < 300; i++) {
                      Block temp = block.getLocation().add(0.0, i, 0.0).getBlock();
                      Block opp = player.getLocation().add(0.0, i, 0.0).getBlock();
                      Block aboveOpp = opp.getLocation().add(0.0, 1.0, 0.0).getBlock();
-                     int counter = 0;
-
-                     for (int k = 0; k < plugin.transBlocks.size(); k++) {
-                        if (temp.getType() != Material.AIR && temp.getTypeId() != plugin.transBlocks.get(k)) {
-                           counter++;
-                        }
-                     }
-
-                     if (counter != plugin.transBlocks.size() || opp.getType() != Material.AIR) {
+                     boolean wall = !temp.getType().isAir() && !plugin.transBlocks.contains(temp.getType());
+                     if (!wall || !opp.getType().isAir()) {
                         break;
                      }
 
-                     if (aboveOpp.getType() == Material.AIR) {
-                        player.sendBlockChange(opp.getLocation(), Material.VINE, (byte)0);
+                     if (aboveOpp.getType().isAir()) {
+                        BlockData vine = Material.VINE.createBlockData(d -> ((MultipleFacing)d).setFace(bf, true));
+                        player.sendBlockChange(opp.getLocation(), vine);
                         this.addVines(player, opp);
                      }
 
@@ -80,7 +76,8 @@ public class SpiderMan extends Hero {
                   }
                } else {
                   for (int i = 0; i < this.getVines(player).size(); i++) {
-                     player.sendBlockChange(this.getVines(player).get(i).getLocation(), Material.AIR, (byte)0);
+                     Block vine = this.getVines(player).get(i);
+                     player.sendBlockChange(vine.getLocation(), vine.getBlockData());
                   }
 
                   this.getVines(player).clear();
@@ -90,10 +87,10 @@ public class SpiderMan extends Hero {
                tophead.setY(tophead.getY() + 1.0);
                Location bottomFeet = player.getLocation();
                bottomFeet.setY(bottomFeet.getY() - 1.0);
-               if (!tophead.getBlock().getType().equals(Material.AIR) && bottomFeet.getBlock().getType().equals(Material.AIR)) {
+               if (!tophead.getBlock().getType().isAir() && bottomFeet.getBlock().getType().isAir()) {
                   player.setAllowFlight(true);
                   player.setFlying(true);
-               } else if (tophead.getBlock().getType().equals(Material.AIR) && player.isFlying()) {
+               } else if (tophead.getBlock().getType().isAir() && player.isFlying()) {
                   player.setFlying(false);
                   player.setAllowFlight(false);
                }
@@ -110,7 +107,7 @@ public class SpiderMan extends Hero {
       if (!event.getAction().equals(Action.PHYSICAL)) {
          Player player = event.getPlayer();
          if (plugin.getGame(player) != null
-            && player.getItemInHand() != null
+            && player.getInventory().getItemInMainHand() != null
             && !event.getAction().equals(Action.LEFT_CLICK_BLOCK)
             && !event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
             SuperWars.Game game = plugin.getGame(player);
@@ -121,7 +118,7 @@ public class SpiderMan extends Hero {
                   if (!user.isCooling("web")) {
                      boolean cool = false;
                      boolean sence = false;
-                     if (player.getItemInHand().getType().equals(Material.WEB) && player.getItemInHand().getItemMeta().getDisplayName().contains("§7Web Shot")) {
+                     if (player.getInventory().getItemInMainHand().getType().equals(Material.COBWEB) && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().contains("§7Web Shot")) {
                         if (player.isSneaking() && !user.isCooling()) {
                            if (event.getAction().equals(Action.RIGHT_CLICK_AIR) || event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
                               user.setString("nest");
@@ -139,8 +136,8 @@ public class SpiderMan extends Hero {
                            user.setJumping(true);
                            cool = true;
                         }
-                     } else if (player.getItemInHand().getType().equals(Material.STRING)
-                        && player.getItemInHand().getItemMeta().getDisplayName().contains("§7String Shot")) {
+                     } else if (player.getInventory().getItemInMainHand().getType().equals(Material.STRING)
+                        && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().contains("§7String Shot")) {
                         if (event.getAction().equals(Action.RIGHT_CLICK_AIR)) {
                            user.setJumping(true);
                            user.setString("grapple");
@@ -154,7 +151,7 @@ public class SpiderMan extends Hero {
                      }
 
                      if (cool) {
-                        player.playSound(player.getLocation(), Sound.BLOCK_CLOTH_BREAK, 2.0F, 1.0F);
+                        player.playSound(player.getLocation(), Sound.BLOCK_WOOL_BREAK, 2.0F, 1.0F);
                         Snowball ball = (Snowball)player.getWorld().spawn(player.getEyeLocation(), Snowball.class);
                         ball.setShooter(player);
                         ball.setVelocity(player.getLocation().getDirection().multiply(3));
@@ -209,7 +206,7 @@ public class SpiderMan extends Hero {
             if (plugin.getGame(attacker) != null) {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
-               if (aHero.equals("SpiderMan") && game.getStarted && attacker.getItemInHand().getType().equals(Material.AIR)) {
+               if (aHero.equals("SpiderMan") && game.getStarted && attacker.getInventory().getItemInMainHand().getType().isAir()) {
                   event.setDamage(2.0);
                }
             }
@@ -233,12 +230,12 @@ public class SpiderMan extends Hero {
                   Location l = event.getEntity().getLocation();
                   Block b = l.getBlock();
                   if (user.getString().equals("make")) {
-                     if (b.getType().equals(Material.AIR)) {
-                        b.setType(Material.WEB);
+                     if (b.getType().isAir()) {
+                        b.setType(Material.COBWEB);
                         this.setAir(b, 30);
                      }
                   } else if (user.getString().equals("remove")) {
-                     this.setNearToAir(b, Material.WEB);
+                     this.setNearToAir(b, Material.COBWEB);
                   } else if (user.getString().equals("grapple")) {
                      try {
                         this.hookPull(shooter, sb.getLocation());
@@ -246,8 +243,8 @@ public class SpiderMan extends Hero {
                      }
                   } else if (user.getString().equals("nest")) {
                      for (Block bl : getSphere(b, 4)) {
-                        if (bl.getType().equals(Material.AIR)) {
-                           bl.setType(Material.WEB);
+                        if (bl.getType().isAir()) {
+                           bl.setType(Material.COBWEB);
                            this.setAir(bl, 30);
                         }
                      }
@@ -297,9 +294,9 @@ public class SpiderMan extends Hero {
             SuperWars.Game game = plugin.getGame(player);
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("SpiderMan") && game.getStarted) {
-               ItemStack item = player.getItemInHand();
+               ItemStack item = player.getInventory().getItemInMainHand();
                String name = item.getItemMeta().getDisplayName();
-               if (item.getType().equals(Material.WEB) && name.contains("§7Web Shot")) {
+               if (item.getType().equals(Material.COBWEB) && name.contains("§7Web Shot")) {
                   event.setCancelled(true);
                   player.updateInventory();
                } else if (item.getType().equals(Material.STRING) && name.contains("§7String Shot")) {
@@ -313,7 +310,7 @@ public class SpiderMan extends Hero {
    }
 
    public ItemStack getWeb() {
-      ItemStack web = new ItemStack(Material.WEB);
+      ItemStack web = new ItemStack(Material.COBWEB);
       ItemMeta meta = web.getItemMeta();
       meta.setDisplayName("§7Web Shot");
       ArrayList<String> loreList = new ArrayList<>();
@@ -341,8 +338,8 @@ public class SpiderMan extends Hero {
       SuperWars.Game game = plugin.getGame(player);
       if (game.getStarted) {
          player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 3), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 4), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 4), true);
          player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, 220, 1), true);
 
          try {

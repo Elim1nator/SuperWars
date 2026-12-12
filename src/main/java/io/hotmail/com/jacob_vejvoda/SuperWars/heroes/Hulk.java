@@ -42,9 +42,9 @@ public class Hulk extends Hero {
             try {
                Location loc1 = player.getLocation();
                loc1.setY(loc1.getY() - 1.0);
-               if (loc1.getBlock().getType().equals(Material.AIR) && !user.isJumping()) {
+               if (loc1.getBlock().getType().isAir() && !user.isJumping()) {
                   user.setJumping(true);
-               } else if (!loc1.getBlock().getType().equals(Material.AIR) && user.isJumping()) {
+               } else if (!loc1.getBlock().getType().isAir() && user.isJumping()) {
                   boolean cooling = user.isCooling();
                   if (user.isSneaking() && !user.isCooling()) {
                      Location loc = player.getLocation();
@@ -66,7 +66,7 @@ public class Hulk extends Hero {
 
                Location skyhead = player.getEyeLocation();
                skyhead.setY(skyhead.getY() + 1.0);
-               if (skyhead.getBlock().getType().equals(Material.AIR) && player.isFlying() && !player.getAllowFlight()) {
+               if (skyhead.getBlock().getType().isAir() && player.isFlying() && !player.getAllowFlight()) {
                   player.kickPlayer("You have been kicked for flying.");
                }
             } catch (Exception var10) {
@@ -111,7 +111,7 @@ public class Hulk extends Hero {
             if (user.getHero().equals("Hulk")
                && game.getStarted
                && event.getAction().equals(Action.LEFT_CLICK_BLOCK)
-               && player.getItemInHand().getType().equals(Material.AIR)) {
+               && player.getInventory().getItemInMainHand().getType().isAir()) {
                if (!user.isCooling("highJump")) {
                   Location loc = event.getClickedBlock().getLocation();
                   loc.getWorld().createExplosion(loc, 3.0F);
@@ -121,7 +121,7 @@ public class Hulk extends Hero {
                && user.getHero().equals("Hulk")
                && game.getStarted
                && event.getAction().equals(Action.RIGHT_CLICK_BLOCK)
-               && player.getItemInHand().getType().equals(Material.AIR)) {
+               && player.getInventory().getItemInMainHand().getType().isAir()) {
                int itemsAmount = 0;
 
                for (ItemStack iStack : player.getInventory()) {
@@ -147,17 +147,17 @@ public class Hulk extends Hero {
             } else if (user.getHero().equals("Hulk")
                && game.getStarted
                && event.getAction().equals(Action.LEFT_CLICK_AIR)
-               && player.getItemInHand().getItemMeta().getDisplayName().equals("Throwable Block")) {
+               && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("Throwable Block")) {
                FallingBlock block = event.getPlayer()
                   .getWorld()
-                  .spawnFallingBlock(event.getPlayer().getEyeLocation(), player.getItemInHand().getType(), (byte)player.getItemInHand().getDurability());
+                  .spawnFallingBlock(event.getPlayer().getEyeLocation(), player.getInventory().getItemInMainHand().getType(), (byte)player.getInventory().getItemInMainHand().getDurability());
                block.setVelocity(player.getLocation().getDirection().multiply(1.5));
                this.entityCauseDamage(player, block, 4);
-               int amount = player.getItemInHand().getAmount() - 1;
+               int amount = player.getInventory().getItemInMainHand().getAmount() - 1;
                if (amount <= 0) {
-                  player.setItemInHand(null);
+                  player.getInventory().setItemInMainHand(null);
                } else {
-                  player.getItemInHand().setAmount(amount);
+                  player.getInventory().getItemInMainHand().setAmount(amount);
                }
             }
          }
@@ -176,7 +176,7 @@ public class Hulk extends Hero {
             if (plugin.getGame(attacker) != null) {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
-               if (aHero.equals("Hulk") && game.getStarted && attacker.getItemInHand().getType().equals(Material.AIR)) {
+               if (aHero.equals("Hulk") && game.getStarted && attacker.getInventory().getItemInMainHand().getType().isAir()) {
                   event.setDamage(3.5);
                   victom.setVelocity(attacker.getLocation().getDirection().multiply(2));
                }
@@ -241,8 +241,8 @@ public class Hulk extends Hero {
       SuperWars.Game game = plugin.getGame(player);
       if (game.getStarted) {
          player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 2), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 1), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 1), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
       }
    }
 }

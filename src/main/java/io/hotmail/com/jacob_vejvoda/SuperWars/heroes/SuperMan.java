@@ -56,13 +56,13 @@ public class SuperMan extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("SuperMan") && game.getStarted) {
                try {
-                  ItemStack it = player.getItemInHand();
+                  ItemStack it = player.getInventory().getItemInMainHand();
                   if (it.getType().equals(Material.FEATHER) && it.getItemMeta().getDisplayName().equals("§4Use to stop flying")) {
                      ItemStack flyTog = new ItemStack(Material.ANVIL, 1);
                      ItemMeta meta = flyTog.getItemMeta();
                      meta.setDisplayName("§4Use to start flying");
                      flyTog.setItemMeta(meta);
-                     player.setItemInHand(flyTog);
+                     player.getInventory().setItemInMainHand(flyTog);
                      user.setJumping(false);
                      player.setAllowFlight(false);
                   } else if (it.getType().equals(Material.ANVIL) && it.getItemMeta().getDisplayName().equals("§4Use to start flying")) {
@@ -71,10 +71,10 @@ public class SuperMan extends Hero {
                      ItemMeta meta = flyTog.getItemMeta();
                      meta.setDisplayName("§4Use to stop flying");
                      flyTog.setItemMeta(meta);
-                     player.setItemInHand(flyTog);
+                     player.getInventory().setItemInMainHand(flyTog);
                      user.setJumping(true);
                      player.setAllowFlight(true);
-                  } else if (it.getType().equals(Material.EYE_OF_ENDER) && it.getItemMeta().getDisplayName().equals("§4Vision Control")) {
+                  } else if (it.getType().equals(Material.ENDER_EYE) && it.getItemMeta().getDisplayName().equals("§4Vision Control")) {
                      event.setCancelled(true);
                      if (!user.isCooling("beam") && (event.getAction().equals(Action.LEFT_CLICK_BLOCK) || event.getAction().equals(Action.LEFT_CLICK_AIR))) {
                         this.quickCool(player, "beam", 6);
@@ -112,7 +112,7 @@ public class SuperMan extends Hero {
                         blocks.addAll(SpiderMan.getSphere(player.getTargetBlock(null, 100), 4));
 
                         for (final Block bl : blocks) {
-                           if (!bl.getType().equals(Material.AIR)) {
+                           if (!bl.getType().isAir()) {
                               player.sendBlockChange(bl.getLocation(), Material.GLASS, (byte)0);
                               Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(plugin, new Runnable() {
                                  @Override
@@ -128,7 +128,7 @@ public class SuperMan extends Hero {
 
                         this.quickCool(player, "xray", 12);
                      }
-                  } else if (it.getType().equals(Material.INK_SACK) && it.getDurability() == 7 && it.getItemMeta().getDisplayName().equals("§4Super Breath")) {
+                  } else if (it.getType().equals(Material.LIGHT_GRAY_DYE) && it.getItemMeta().getDisplayName().equals("§4Super Breath")) {
                      if (!user.isCooling()) {
                         Location loc = player.getEyeLocation();
                         user.setCooling(true);
@@ -150,7 +150,7 @@ public class SuperMan extends Hero {
                               Entity attacked = getTarget(player);
                               if (attacked instanceof LivingEntity) {
                                  ((LivingEntity)attacked).damage((int)Math.round(8.0));
-                                 ((LivingEntity)attacked).addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 100, 1), true);
+                                 ((LivingEntity)attacked).addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 100, 1), true);
                                  ((LivingEntity)attacked).setVelocity(player.getLocation().getDirection().multiply(5));
                               }
                            }
@@ -158,7 +158,7 @@ public class SuperMan extends Hero {
 
                         for (int i = 1; i <= 50; i++) {
                            Location loc2 = new Location(player.getWorld(), px + i * x, py + i * z, pz + i * y);
-                           if (loc2.getBlock().getType() != Material.AIR) {
+                           if (!loc2.getBlock().getType().isAir()) {
                               i = 50;
                            }
 
@@ -169,7 +169,7 @@ public class SuperMan extends Hero {
                      }
                   } else if (it.getType().equals(Material.SUGAR) && it.getItemMeta().getDisplayName().equals("§4Super Speed")) {
                      player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 100, 10), true);
-                     player.setItemInHand(null);
+                     player.getInventory().setItemInMainHand(null);
                      Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(plugin, new Runnable() {
                         @Override
                         public void run() {
@@ -213,7 +213,7 @@ public class SuperMan extends Hero {
             if (plugin.getGame(attacker) != null) {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
-               if (aHero.equals("SuperMan") && game.getStarted && attacker.getItemInHand().getType().equals(Material.AIR)) {
+               if (aHero.equals("SuperMan") && game.getStarted && attacker.getInventory().getItemInMainHand().getType().isAir()) {
                   event.setDamage(2.0);
                   eVictim.setVelocity(attacker.getLocation().getDirection().multiply(0.25));
                }
@@ -260,7 +260,7 @@ public class SuperMan extends Hero {
    }
 
    public ItemStack getVision() {
-      ItemStack unibeam = new ItemStack(Material.EYE_OF_ENDER);
+      ItemStack unibeam = new ItemStack(Material.ENDER_EYE);
       ItemMeta meta = unibeam.getItemMeta();
       meta.setDisplayName("§4Vision Control");
       ArrayList<String> loreList = new ArrayList<>();
@@ -272,7 +272,7 @@ public class SuperMan extends Hero {
    }
 
    public ItemStack getBreath() {
-      ItemStack pulsars = new ItemStack(Material.INK_SACK, 1, (short)7);
+      ItemStack pulsars = new ItemStack(Material.LIGHT_GRAY_DYE);
       ItemMeta meta = pulsars.getItemMeta();
       meta.setDisplayName("§4Super Breath");
       pulsars.setItemMeta(meta);
@@ -300,11 +300,11 @@ public class SuperMan extends Hero {
          SuperWars.Game game = plugin.getGame(player);
          if (game.getStarted) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 3), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 1), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(3.0 * plugin.getArmour())), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 1), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(3.0 * plugin.getArmour())), true);
             Location l = player.getLocation();
             l.setY(l.getY() - 1.0);
-            if (!l.getBlock().getType().equals(Material.AIR)) {
+            if (!l.getBlock().getType().isAir()) {
                User user = game.getPlayerList.get(plugin.getIndex(player));
                user.setJumping(false);
                player.setAllowFlight(false);

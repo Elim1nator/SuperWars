@@ -54,13 +54,13 @@ public class Shazam extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("Shazam") && game.getStarted) {
                try {
-                  ItemStack it = player.getItemInHand();
+                  ItemStack it = player.getInventory().getItemInMainHand();
                   if (it.getType().equals(Material.FEATHER) && it.getItemMeta().getDisplayName().equals("§4Use to stop flying")) {
                      ItemStack flyTog = new ItemStack(Material.ANVIL, 1);
                      ItemMeta meta = flyTog.getItemMeta();
                      meta.setDisplayName("§4Use to start flying");
                      flyTog.setItemMeta(meta);
-                     player.setItemInHand(flyTog);
+                     player.getInventory().setItemInMainHand(flyTog);
                      user.setJumping(false);
                      player.setAllowFlight(false);
                   } else if (it.getType().equals(Material.ANVIL) && it.getItemMeta().getDisplayName().equals("§4Use to start flying")) {
@@ -69,14 +69,14 @@ public class Shazam extends Hero {
                      ItemMeta meta = flyTog.getItemMeta();
                      meta.setDisplayName("§4Use to stop flying");
                      flyTog.setItemMeta(meta);
-                     player.setItemInHand(flyTog);
+                     player.getInventory().setItemInMainHand(flyTog);
                      user.setJumping(true);
                      player.setAllowFlight(true);
                   } else if (it.getType().equals(Material.NETHER_STAR) && it.getItemMeta().getDisplayName().equals("§fLightning Control")) {
                      event.setCancelled(true);
                      if (!user.isCooling() && (event.getAction().equals(Action.LEFT_CLICK_BLOCK) || event.getAction().equals(Action.LEFT_CLICK_AIR))) {
                         player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 160, 10), true);
-                        player.addPotionEffect(new PotionEffect(PotionEffectType.INCREASE_DAMAGE, 200, 10), true);
+                        player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 200, 10), true);
                         player.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 240, 10), true);
                         player.getWorld().strikeLightning(player.getLocation());
                         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1.0F, 1.0F);
@@ -86,7 +86,7 @@ public class Shazam extends Hero {
                         for (Entity ent : player.getNearbyEntities(5.0, 5.0, 5.0)) {
                            if (ent instanceof LivingEntity) {
                               LivingEntity le = (LivingEntity)ent;
-                              le.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_DIGGING, 100, 10), true);
+                              le.addPotionEffect(new PotionEffect(PotionEffectType.MINING_FATIGUE, 100, 10), true);
                            }
                         }
 
@@ -102,14 +102,14 @@ public class Shazam extends Hero {
                      event.setCancelled(true);
                      if (event.getAction().equals(Action.LEFT_CLICK_BLOCK) || event.getAction().equals(Action.LEFT_CLICK_AIR)) {
                         Location l = player.getTargetBlock(null, 50).getLocation();
-                        if (!l.getBlock().getType().equals(Material.AIR)) {
+                        if (!l.getBlock().getType().isAir()) {
                            l.setY(l.getY() + 2.0);
                            plugin.displayParticles("SMOKE", player.getLocation(), 0.7, 0, 12);
                            plugin.displayParticles("SMOKE", player.getEyeLocation(), 0.7, 0, 12);
                            player.teleport(l);
                         }
 
-                        player.setItemInHand(null);
+                        player.getInventory().setItemInMainHand(null);
                         Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(plugin, new Runnable() {
                            @Override
                            public void run() {
@@ -123,7 +123,7 @@ public class Shazam extends Hero {
                         }, 200L);
                      } else if (event.getAction().equals(Action.RIGHT_CLICK_BLOCK) || event.getAction().equals(Action.RIGHT_CLICK_AIR)) {
                         player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 100, 10), true);
-                        player.setItemInHand(null);
+                        player.getInventory().setItemInMainHand(null);
                         Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(plugin, new Runnable() {
                            @Override
                            public void run() {
@@ -156,7 +156,7 @@ public class Shazam extends Hero {
             if (plugin.getGame(attacker) != null) {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
-               if (aHero.equals("Shazam") && game.getStarted && attacker.getItemInHand().getType().equals(Material.AIR)) {
+               if (aHero.equals("Shazam") && game.getStarted && attacker.getInventory().getItemInMainHand().getType().isAir()) {
                   event.setDamage(2.0);
                   eVictim.setVelocity(attacker.getLocation().getDirection().multiply(0.9));
                }
@@ -239,8 +239,8 @@ public class Shazam extends Hero {
          SuperWars.Game game = plugin.getGame(player);
          if (game.getStarted) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 3), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 1), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(3.0 * plugin.getArmour())), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 1), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(3.0 * plugin.getArmour())), true);
             Damageable d = player;
             if (player.getHealth() < 20.0) {
                try {
@@ -251,7 +251,7 @@ public class Shazam extends Hero {
 
             Location l = player.getLocation();
             l.setY(l.getY() - 1.0);
-            if (!l.getBlock().getType().equals(Material.AIR)) {
+            if (!l.getBlock().getType().isAir()) {
                User user = game.getPlayerList.get(plugin.getIndex(player));
                user.setJumping(false);
                player.setAllowFlight(false);

@@ -161,11 +161,11 @@ public class Hero implements Listener {
    public boolean nearWall(Location l) {
       Location u = l.clone();
       u.setY(u.getY() - 1.0);
-      if (u.getBlock().getType().equals(Material.AIR)) {
+      if (u.getBlock().getType().isAir()) {
          for (int x = l.getBlockX() - 1; x <= l.getBlockX() + 1; x++) {
             for (int z = l.getBlockZ() - 1; z <= l.getBlockZ() + 1; z++) {
                Location newLoc = new Location(l.getWorld(), x, l.getY(), z);
-               if (!newLoc.getBlock().getType().equals(Material.AIR)) {
+               if (!newLoc.getBlock().getType().isAir()) {
                   return true;
                }
             }

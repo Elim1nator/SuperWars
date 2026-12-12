@@ -47,7 +47,7 @@ public class Venom extends Hero {
       if (!event.getAction().equals(Action.PHYSICAL)) {
          Player player = event.getPlayer();
          if (plugin.getGame(player) != null
-            && player.getItemInHand() != null
+            && player.getInventory().getItemInMainHand() != null
             && !event.getAction().equals(Action.LEFT_CLICK_BLOCK)
             && !event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
             SuperWars.Game game = plugin.getGame(player);
@@ -58,8 +58,8 @@ public class Venom extends Hero {
                   if (!user.isJumping()) {
                      boolean cool = false;
                      boolean sence = false;
-                     if (player.getItemInHand().getType().equals(Material.INK_SACK)
-                        && player.getItemInHand().getItemMeta().getDisplayName().contains("§7Web Shot")) {
+                     if (player.getInventory().getItemInMainHand().getType().equals(Material.INK_SAC)
+                        && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().contains("§7Web Shot")) {
                         if (player.isSneaking()) {
                            if (event.getAction().equals(Action.RIGHT_CLICK_AIR) || event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
                               cool = true;
@@ -78,7 +78,7 @@ public class Venom extends Hero {
                      }
 
                      if (cool) {
-                        player.playSound(player.getLocation(), Sound.BLOCK_CLOTH_BREAK, 2.0F, 1.0F);
+                        player.playSound(player.getLocation(), Sound.BLOCK_WOOL_BREAK, 2.0F, 1.0F);
                         EnderPearl ball = (EnderPearl)player.getWorld().spawn(player.getEyeLocation(), EnderPearl.class);
                         ball.setShooter(player);
                         ball.setVelocity(player.getLocation().getDirection().multiply(3));
@@ -119,9 +119,9 @@ public class Venom extends Hero {
          SuperWars.Game g = plugin.getGame(p);
          if (g.getStarted) {
             Location l = p.getLocation();
-            if (l.getBlock().getType().equals(Material.CARPET) && l.getBlock().getData() == 15) {
+            if (l.getBlock().getType().equals(Material.BLACK_CARPET)) {
                p.setVelocity(p.getVelocity().multiply(0.1).multiply(0.1));
-               p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 5, 2), true);
+               p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 5, 2), true);
             }
          }
       } catch (Exception var5) {
@@ -145,8 +145,8 @@ public class Venom extends Hero {
                   Location under = l.clone();
                   under.setY(under.getY() - 1.0);
                   if (user.getString().equals("make")) {
-                     if (!plugin.transBlocks.contains(under.getBlock().getTypeId()) && b.getType().equals(Material.AIR)) {
-                        b.setTypeIdAndData(171, (byte)15, true);
+                     if (!plugin.transBlocks.contains(under.getBlock().getType()) && b.getType().isAir()) {
+                        b.setType(Material.BLACK_CARPET);
                         this.setAir(b, 30);
                      }
 
@@ -156,7 +156,7 @@ public class Venom extends Hero {
                         }
                      }
                   } else if (user.getString().equals("remove")) {
-                     this.setNearToAir(b, Material.CARPET);
+                     this.setNearToAir(b, Material.BLACK_CARPET);
                   } else if (user.getString().equals("grapple")) {
                      try {
                         this.hookPull(shooter, sb.getLocation());
@@ -213,7 +213,7 @@ public class Venom extends Hero {
                }
             }
 
-            if (!user.isCooling() && player.getItemInHand().getType().equals(Material.FLINT) && user.getHero().equals("Venom")) {
+            if (!user.isCooling() && player.getInventory().getItemInMainHand().getType().equals(Material.FLINT) && user.getHero().equals("Venom")) {
                ((LivingEntity)e.getRightClicked()).addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 60, 1), true);
                ((LivingEntity)e.getRightClicked()).damage(2.0);
                user.setCooling(true);
@@ -251,7 +251,7 @@ public class Venom extends Hero {
    }
 
    public ItemStack getWeb() {
-      ItemStack web = new ItemStack(Material.INK_SACK);
+      ItemStack web = new ItemStack(Material.INK_SAC);
       ItemMeta meta = web.getItemMeta();
       meta.setDisplayName("§7Web Shot");
       ArrayList<String> loreList = new ArrayList<>();
@@ -265,7 +265,7 @@ public class Venom extends Hero {
 
    public ItemStack getClaws() {
       ItemStack claws = new ItemStack(Material.FLINT);
-      claws.addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 5);
+      claws.addUnsafeEnchantment(Enchantment.SHARPNESS, 5);
       ItemMeta meta = claws.getItemMeta();
       meta.setDisplayName("§7Claws");
       ArrayList<String> loreList = new ArrayList<>();
@@ -279,9 +279,9 @@ public class Venom extends Hero {
       SuperWars.Game game = plugin.getGame(player);
       if (game.getStarted) {
          player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 3), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 4), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.INCREASE_DAMAGE, 220, 2), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 4), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 220, 2), true);
          player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 20, 2), true);
 
          try {

@@ -39,7 +39,7 @@ public class Thor extends Hero {
             SuperWars.Game game = plugin.getGame(player);
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("Thor") && game.getStarted) {
-               ItemStack item = player.getItemInHand();
+               ItemStack item = player.getInventory().getItemInMainHand();
                String name = item.getItemMeta().getDisplayName();
                if (item.getType().equals(Material.IRON_AXE) && name.equals("§7Hammer ")) {
                   player.setVelocity(player.getLocation().getDirection().multiply(1));
@@ -64,7 +64,7 @@ public class Thor extends Hero {
             SuperWars.Game game = plugin.getGame(player);
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("Thor") && game.getStarted) {
-               ItemStack item = player.getItemInHand();
+               ItemStack item = player.getInventory().getItemInMainHand();
                String name = item.getItemMeta().getDisplayName();
                if (item.getType().equals(Material.IRON_AXE) && name.contains("§7Hammer")) {
                   if (!event.getAction().equals(Action.LEFT_CLICK_AIR) && !event.getAction().equals(Action.LEFT_CLICK_BLOCK)) {
@@ -164,7 +164,7 @@ public class Thor extends Hero {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
                if (aHero.equals("Thor") && game.getStarted) {
-                  ItemStack aItem = attacker.getItemInHand();
+                  ItemStack aItem = attacker.getInventory().getItemInMainHand();
                   if (aItem.getType().equals(Material.IRON_AXE) && aItem.getItemMeta().getDisplayName().equals("§7Hammer")) {
                      event.setDamage(3.5);
                   }
@@ -194,13 +194,13 @@ public class Thor extends Hero {
          SuperWars.Game game = plugin.getGame(player);
          if (game.getStarted) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 3), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 2), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 2), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
             player.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 220, 1), true);
             Location l = player.getLocation();
             l.setY(l.getY() - 1.0);
-            if (!l.getBlock().getType().equals(Material.AIR)) {
-               ItemStack item = player.getItemInHand();
+            if (!l.getBlock().getType().isAir()) {
+               ItemStack item = player.getInventory().getItemInMainHand();
                String name = item.getItemMeta().getDisplayName();
                if (item.getType().equals(Material.IRON_AXE) && name.equals("§7Hammer ")) {
                   ItemMeta meta = item.getItemMeta();

@@ -44,7 +44,7 @@ public class Wolverine extends Hero {
          if (user.getHero().equals("Wolverine") && !user.isSneaking() && game.getStarted) {
             Location f = player.getLocation();
             f.setY(f.getY() - 1.0);
-            if (plugin.transBlocks.contains(f.getBlock().getTypeId())) {
+            if (plugin.transBlocks.contains(f.getBlock().getType())) {
                user.setSneaking(true);
                this.cling(player);
             } else {
@@ -94,7 +94,7 @@ public class Wolverine extends Hero {
                   for (int z = finalZ - radius; z <= finalZ + radius; z++) {
                      Location loc = new Location(l.getWorld(), x, y, z);
                      Block block = loc.getBlock();
-                     if (!plugin.transBlocks.contains(block.getTypeId())) {
+                     if (!plugin.transBlocks.contains(block.getType())) {
                         clinging = true;
                      }
                   }
@@ -136,9 +136,9 @@ public class Wolverine extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("Wolverine") && game.getStarted) {
                try {
-                  ItemStack item = player.getItemInHand();
+                  ItemStack item = player.getInventory().getItemInMainHand();
                   String name = item.getItemMeta().getDisplayName();
-                  if (item.getType().equals(Material.IRON_FENCE) && name.contains("§9Claws")) {
+                  if (item.getType().equals(Material.IRON_BARS) && name.contains("§9Claws")) {
                      if (event.getAction().equals(Action.RIGHT_CLICK_BLOCK) && player.isSneaking()) {
                         Block top = event.getClickedBlock();
                         Location b = top.getLocation();
@@ -146,7 +146,7 @@ public class Wolverine extends Hero {
                         Block bottom = b.getBlock();
                         top.setType(Material.AIR);
                         bottom.setType(Material.AIR);
-                        player.playSound(player.getLocation(), Sound.ENTITY_ZOMBIE_BREAK_DOOR_WOOD, 1.0F, 2.0F);
+                        player.playSound(player.getLocation(), Sound.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 1.0F, 2.0F);
                      } else if (player.isSneaking() && event.getAction().equals(Action.LEFT_CLICK_BLOCK) && user.isSneaking()) {
                         player.setVelocity(new Vector(0.0, 0.5, 0.0));
                      }
@@ -168,9 +168,9 @@ public class Wolverine extends Hero {
             SuperWars.Game game = plugin.getGame(player);
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("Wolverine") && game.getStarted) {
-               ItemStack item = player.getItemInHand();
+               ItemStack item = player.getInventory().getItemInMainHand();
                String name = item.getItemMeta().getDisplayName();
-               if (item.getType().equals(Material.IRON_FENCE) && name.contains("§9Claws")) {
+               if (item.getType().equals(Material.IRON_BARS) && name.contains("§9Claws")) {
                   event.setCancelled(true);
                }
             }
@@ -191,15 +191,15 @@ public class Wolverine extends Hero {
                SuperWars.Game game = plugin.getGame(attacker);
                User user = game.getPlayerList.get(plugin.getIndex(attacker));
                if (user.getHero().equals("Wolverine") && game.getStarted) {
-                  ItemStack aItem = attacker.getItemInHand();
-                  if (aItem.getType().equals(Material.IRON_FENCE)
+                  ItemStack aItem = attacker.getInventory().getItemInMainHand();
+                  if (aItem.getType().equals(Material.IRON_BARS)
                      && aItem.getItemMeta().getDisplayName().equals("§9Claws")
                      && eVictim instanceof Player
                      && attacker.isSneaking()
                      && !user.isCooling()) {
                      Player pVic = (Player)eVictim;
-                     pVic.addPotionEffect(new PotionEffect(PotionEffectType.CONFUSION, 360, 5), true);
-                     pVic.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 120, 2), true);
+                     pVic.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 360, 5), true);
+                     pVic.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 120, 2), true);
                      pVic.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 60, 2), true);
                      user.setCooling(true);
                      this.startCoolTimer(attacker, "Power Slice", 20, 0);
@@ -238,7 +238,7 @@ public class Wolverine extends Hero {
    }
 
    public ItemStack getClaws() {
-      ItemStack claws = new ItemStack(Material.IRON_FENCE);
+      ItemStack claws = new ItemStack(Material.IRON_BARS);
       ItemMeta meta = claws.getItemMeta();
       meta.setDisplayName("§9Claws");
       ArrayList<String> loreList = new ArrayList<>();
@@ -247,7 +247,7 @@ public class Wolverine extends Hero {
       loreList.add("§8Sneak-attack to do a power slice");
       meta.setLore(loreList);
       claws.setItemMeta(meta);
-      claws.addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 10);
+      claws.addUnsafeEnchantment(Enchantment.SHARPNESS, 10);
       claws.addUnsafeEnchantment(Enchantment.KNOCKBACK, 1);
       return claws;
    }
@@ -256,8 +256,8 @@ public class Wolverine extends Hero {
       SuperWars.Game game = plugin.getGame(player);
       if (game.getStarted) {
          player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 8), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 5), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 5), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
          player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, 220, 1), true);
          Damageable d = player;
          if (player.getHealth() < 20.0) {

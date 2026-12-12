@@ -57,13 +57,13 @@ public class IronMan extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("IronMan") && game.getStarted) {
                try {
-                  ItemStack it = player.getItemInHand();
+                  ItemStack it = player.getInventory().getItemInMainHand();
                   if (it.getType().equals(Material.FEATHER) && it.getItemMeta().getDisplayName().equals("§4Use to stop flying")) {
                      ItemStack flyTog = new ItemStack(Material.ANVIL, 1);
                      ItemMeta meta = flyTog.getItemMeta();
                      meta.setDisplayName("§4Use to start flying");
                      flyTog.setItemMeta(meta);
-                     player.setItemInHand(flyTog);
+                     player.getInventory().setItemInMainHand(flyTog);
                      user.setJumping(false);
                      player.setAllowFlight(false);
                   } else if (it.getType().equals(Material.ANVIL) && it.getItemMeta().getDisplayName().equals("§4Use to start flying")) {
@@ -72,7 +72,7 @@ public class IronMan extends Hero {
                      ItemMeta meta = flyTog.getItemMeta();
                      meta.setDisplayName("§4Use to stop flying");
                      flyTog.setItemMeta(meta);
-                     player.setItemInHand(flyTog);
+                     player.getInventory().setItemInMainHand(flyTog);
                      user.setJumping(true);
                      player.setAllowFlight(true);
                   } else if (it.getType().equals(Material.BLAZE_ROD) && it.getItemMeta().getDisplayName().equals("§4Unibeam") && !user.isCooling()) {
@@ -99,7 +99,7 @@ public class IronMan extends Hero {
                      for (int i = 1; i <= 50; i++) {
                         Location loc = new Location(player.getWorld(), px + i * x, py + i * z, pz + i * y);
                         plugin.displayParticles("ENCHANT_CRITS", loc, 0.0, 10);
-                        if (loc.getBlock().getType() != Material.AIR) {
+                        if (!loc.getBlock().getType().isAir()) {
                            i = 50;
                         }
                      }
@@ -119,11 +119,11 @@ public class IronMan extends Hero {
                         ball.setVelocity(player.getLocation().getDirection().multiply(8));
                      }
                   } else if (it.getType().equals(Material.ARROW) && it.getItemMeta().getDisplayName().equals("§4Missile")) {
-                     int amount = player.getItemInHand().getAmount() - 1;
+                     int amount = player.getInventory().getItemInMainHand().getAmount() - 1;
                      if (amount <= 0) {
-                        player.setItemInHand(null);
+                        player.getInventory().setItemInMainHand(null);
                      } else {
-                        player.getItemInHand().setAmount(amount);
+                        player.getInventory().getItemInMainHand().setAmount(amount);
                      }
 
                      player.launchProjectile(Arrow.class);
@@ -194,7 +194,7 @@ public class IronMan extends Hero {
             if (plugin.getGame(attacker) != null) {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
-               if (aHero.equals("IronMan") && game.getStarted && attacker.getItemInHand().getType().equals(Material.AIR)) {
+               if (aHero.equals("IronMan") && game.getStarted && attacker.getInventory().getItemInMainHand().getType().isAir()) {
                   event.setDamage(2.0);
                   eVictim.setVelocity(attacker.getLocation().getDirection().multiply(0.25));
                }
@@ -282,11 +282,11 @@ public class IronMan extends Hero {
          SuperWars.Game game = plugin.getGame(player);
          if (game.getStarted) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 3), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 1), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 1), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
             Location l = player.getLocation();
             l.setY(l.getY() - 1.0);
-            if (!l.getBlock().getType().equals(Material.AIR)) {
+            if (!l.getBlock().getType().isAir()) {
                this.stopFlying(game, player);
             }
          }

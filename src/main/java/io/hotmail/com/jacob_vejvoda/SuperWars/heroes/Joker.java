@@ -41,7 +41,7 @@ public class Joker extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("Joker") && game.getStarted) {
                try {
-                  ItemStack item = player.getItemInHand();
+                  ItemStack item = player.getInventory().getItemInMainHand();
                   String name = item.getItemMeta().getDisplayName();
                   if (item.getType().equals(Material.IRON_HOE) && name.contains("§7Gun")) {
                      name = name.replace("§7", "");
@@ -72,7 +72,7 @@ public class Joker extends Hero {
                                  public void run() {
                                     try {
                                        player.playSound(player.getLocation(), Sound.BLOCK_WOODEN_DOOR_CLOSE, 1.0F, 3.0F);
-                                       player.playSound(player.getLocation(), Sound.BLOCK_NOTE_SNARE, 1.0F, 2.0F);
+                                       player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_SNARE, 1.0F, 2.0F);
 
                                        for (ItemStack item2 : player.getInventory()) {
                                           if (item2.getItemMeta() != null
@@ -93,10 +93,10 @@ public class Joker extends Hero {
                   } else if (item.getType().equals(Material.TNT) && name.contains("§cExplosive")) {
                      event.setCancelled(true);
                      if (!user.isCooling()) {
-                        Entity e = player.getEyeLocation().getWorld().spawnEntity(player.getEyeLocation(), EntityType.PRIMED_TNT);
+                        Entity e = player.getEyeLocation().getWorld().spawnEntity(player.getEyeLocation(), EntityType.TNT);
                         e.setVelocity(player.getLocation().getDirection().normalize().multiply(1));
                         String uuid = e.getUniqueId().toString();
-                        player.setItemInHand(null);
+                        player.getInventory().setItemInMainHand(null);
                         user.setCooling(true);
                         user.setString(uuid);
                         this.startCoolTimer(player, "Explosive", 15, 0);
@@ -112,7 +112,7 @@ public class Joker extends Hero {
                      }
 
                      player.updateInventory();
-                  } else if (item.getType().equals(Material.YELLOW_FLOWER) && name.contains("§eAcid Spraying Flower") && !user.isCooling("acid")) {
+                  } else if (item.getType().equals(Material.DANDELION) && name.contains("§eAcid Spraying Flower") && !user.isCooling("acid")) {
                      if (event.getAction().equals(Action.LEFT_CLICK_BLOCK) || event.getAction().equals(Action.LEFT_CLICK_AIR)) {
                         this.quickCool(player, "acid", 1);
                         Location eyeLoc = player.getEyeLocation();
@@ -138,24 +138,24 @@ public class Joker extends Hero {
                         for (int i = 1; i <= 5; i++) {
                            Location loc = new Location(player.getWorld(), px + i * x, py + i * z, pz + i * y);
                            plugin.displayParticles("HAPPY", loc, 5.0, 1);
-                           if (loc.getBlock().getType() != Material.AIR) {
+                           if (!loc.getBlock().getType().isAir()) {
                               i = 50;
                            }
                         }
                      }
                   } else if (item.getType().equals(Material.PAPER) && name.contains("§7Razor-sharp Playing Card")) {
                      if (event.getAction().equals(Action.LEFT_CLICK_BLOCK) || event.getAction().equals(Action.LEFT_CLICK_AIR)) {
-                        final Item dropped = player.getWorld().dropItem(player.getEyeLocation(), player.getItemInHand());
+                        final Item dropped = player.getWorld().dropItem(player.getEyeLocation(), player.getInventory().getItemInMainHand());
                         dropped.setVelocity(player.getLocation().getDirection().normalize().multiply(2));
                         ItemMeta m = dropped.getItemStack().getItemMeta();
                         m.setDisplayName("§7Thrown Shield");
                         dropped.getItemStack().setItemMeta(m);
                         dropped.getItemStack().setAmount(1);
-                        int amount = player.getItemInHand().getAmount() - 1;
+                        int amount = player.getInventory().getItemInMainHand().getAmount() - 1;
                         if (amount <= 0) {
-                           player.setItemInHand(null);
+                           player.getInventory().setItemInMainHand(null);
                         } else {
-                           player.getItemInHand().setAmount(amount);
+                           player.getInventory().getItemInMainHand().setAmount(amount);
                         }
 
                         if (getTarget(player) != null) {
@@ -178,17 +178,17 @@ public class Joker extends Hero {
                   } else if (item.getType().equals(Material.ENDER_PEARL) && name.contains("§9Venom Gas Grenade")) {
                      event.setCancelled(true);
                      if (event.getAction().equals(Action.LEFT_CLICK_BLOCK) || event.getAction().equals(Action.LEFT_CLICK_AIR)) {
-                        Item droppedx = player.getWorld().dropItem(player.getEyeLocation(), player.getItemInHand());
+                        Item droppedx = player.getWorld().dropItem(player.getEyeLocation(), player.getInventory().getItemInMainHand());
                         droppedx.setVelocity(player.getLocation().getDirection().normalize().multiply(1));
                         ItemMeta mx = droppedx.getItemStack().getItemMeta();
                         mx.setDisplayName("§7Thrown Grenade");
                         droppedx.getItemStack().setItemMeta(mx);
                         droppedx.getItemStack().setAmount(1);
-                        int amountx = player.getItemInHand().getAmount() - 1;
+                        int amountx = player.getInventory().getItemInMainHand().getAmount() - 1;
                         if (amountx <= 0) {
-                           player.setItemInHand(null);
+                           player.getInventory().setItemInMainHand(null);
                         } else {
-                           player.getItemInHand().setAmount(amountx);
+                           player.getInventory().getItemInMainHand().setAmount(amountx);
                         }
 
                         this.explode(5, droppedx);
@@ -284,7 +284,7 @@ public class Joker extends Hero {
    }
 
    public ItemStack getFlower() {
-      ItemStack flower = new ItemStack(Material.YELLOW_FLOWER);
+      ItemStack flower = new ItemStack(Material.DANDELION);
       ItemMeta meta = flower.getItemMeta();
       meta.setDisplayName("§eAcid Spraying Flower");
       ArrayList<String> loreList = new ArrayList<>();
@@ -333,8 +333,8 @@ public class Joker extends Hero {
       SuperWars.Game game = plugin.getGame(player);
       if (game.getStarted) {
          player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 2), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 3), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 3), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
       }
    }
 }

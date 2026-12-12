@@ -66,10 +66,10 @@ public class Storm extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("Storm") && game.getStarted) {
                try {
-                  ItemStack item = player.getItemInHand();
+                  ItemStack item = player.getInventory().getItemInMainHand();
                   String name = item.getItemMeta().getDisplayName();
                   if (!item.getType().equals(Material.NETHER_STAR) || !name.contains("§fWeather")) {
-                     if (item.getType().equals(Material.SNOW_BALL) && name.contains("§fWind")) {
+                     if (item.getType().equals(Material.SNOWBALL) && name.contains("§fWind")) {
                         event.setCancelled(true);
                         player.updateInventory();
                         if (!user.isCooling("wind")) {
@@ -99,7 +99,7 @@ public class Storm extends Hero {
                                  for (int i = 1; i <= 15; i++) {
                                     Location loc = new Location(player.getWorld(), px + i * x, py + i * z, pz + i * y);
                                     plugin.displayParticles("LARGE_SMOKE", loc, 1.0, 5);
-                                    if (loc.getBlock().getType() != Material.AIR) {
+                                    if (!loc.getBlock().getType().isAir()) {
                                        i = 50;
                                     }
                                  }
@@ -108,7 +108,7 @@ public class Storm extends Hero {
                               Entity attacked = getTarget(player);
                               if (attacked instanceof LivingEntity) {
                                  ((LivingEntity)attacked).damage((int)Math.round(2.0));
-                                 ((LivingEntity)attacked).addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 110, 2), true);
+                                 ((LivingEntity)attacked).addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 110, 2), true);
                                  plugin.displayParticles("LARGE_SMOKE", attacked.getLocation(), 1.0, 15);
                               }
                            }
@@ -118,27 +118,27 @@ public class Storm extends Hero {
                      } else if (item.getType().equals(Material.BUCKET) && name.contains("§9Rain")) {
                         player.getWorld().setStorm(true);
                         player.sendMessage("Calling rain clouds...");
-                        player.setItemInHand(this.getRain("on"));
+                        player.getInventory().setItemInMainHand(this.getRain("on"));
                         player.updateInventory();
                      } else if (item.getType().equals(Material.WATER_BUCKET) && name.contains("§9Rain")) {
                         player.getWorld().setStorm(false);
                         player.sendMessage("Dispersing rain clouds...");
-                        player.setItemInHand(this.getRain("off"));
+                        player.getInventory().setItemInMainHand(this.getRain("off"));
                         event.setCancelled(true);
                         player.updateInventory();
                      } else if (item.getType().equals(Material.FEATHER) && name.contains("§7Flight")) {
                         String newState = "off";
                         if (name.contains("on")) {
-                           player.setItemInHand(this.getFly("hover"));
+                           player.getInventory().setItemInMainHand(this.getFly("hover"));
                            newState = "hover";
                            player.setAllowFlight(true);
                            player.setFlying(true);
                         } else if (name.contains("off")) {
-                           player.setItemInHand(this.getFly("on"));
+                           player.getInventory().setItemInMainHand(this.getFly("on"));
                            newState = "on";
                            player.setAllowFlight(true);
                         } else if (name.contains("hover")) {
-                           player.setItemInHand(this.getFly("off"));
+                           player.getInventory().setItemInMainHand(this.getFly("off"));
                            newState = "off";
                            player.setAllowFlight(false);
                         }
@@ -151,8 +151,7 @@ public class Storm extends Hero {
                            spawnTornado(
                               plugin,
                               player.getTargetBlock(null, 200).getLocation(),
-                              Material.WEB,
-                              (byte)0,
+                              Material.COBWEB,
                               player.getLocation().getDirection(),
                               2.0,
                               50,
@@ -192,7 +191,7 @@ public class Storm extends Hero {
             if (plugin.getGame(attacker) != null) {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
-               if (aHero.equals("Storm") && game.getStarted && attacker.getItemInHand().getType().equals(Material.AIR)) {
+               if (aHero.equals("Storm") && game.getStarted && attacker.getInventory().getItemInMainHand().getType().isAir()) {
                   event.setDamage(1.5);
                   eVictim.setVelocity(attacker.getLocation().getDirection().multiply(0.5));
                }
@@ -222,7 +221,7 @@ public class Storm extends Hero {
    }
 
    public ItemStack getWind() {
-      ItemStack ball = new ItemStack(Material.SNOW_BALL);
+      ItemStack ball = new ItemStack(Material.SNOWBALL);
       ItemMeta meta = ball.getItemMeta();
       meta.setDisplayName("§fWind");
       ArrayList<String> loreList = new ArrayList<>();
@@ -290,10 +289,10 @@ public class Storm extends Hero {
          SuperWars.Game game = plugin.getGame(player);
          if (game.getStarted) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 1), true);
-            player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
+            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(1.0 * plugin.getArmour())), true);
             Location l = player.getLocation();
             l.setY(l.getY() - 1.0);
-            if (!l.getBlock().getType().equals(Material.AIR)) {
+            if (!l.getBlock().getType().isAir()) {
                User user = game.getPlayerList.get(plugin.getIndex(player));
                user.setString("off");
                player.setAllowFlight(false);
@@ -314,7 +313,6 @@ public class Storm extends Hero {
       final JavaPlugin plugin,
       final Location location,
       final Material material,
-      final byte data,
       final Vector direction,
       double speed,
       final int amount_of_blocks,
@@ -332,33 +330,27 @@ public class Storm extends Hero {
          private float ticker_vertical;
          private float ticker_horisontal;
 
-         public VortexBlock(Location l, Material m, byte d, boolean var4, boolean var5, JavaPlugin var6) {
-            this.val$spew = var4;
-            this.val$explode = var5;
-            this.val$plugin = var6;
+         public VortexBlock(Location l, Material m) {
             this.removable = true;
             this.ticker_vertical = 0.0F;
             this.ticker_horisontal = (float)(Math.random() * 2.0 * Math.PI);
-            if (l.getBlock().getType() != Material.AIR) {
-               Block b = l.getBlock();
-               this.entity = l.getWorld().spawnFallingBlock(l, b.getType(), b.getData());
+            Block b = l.getBlock();
+            if (!b.getType().isAir() && b.getType().getHardness() >= 0.0F) {
+               this.entity = l.getWorld().spawnFallingBlock(l, b.getBlockData());
                if (b.getType() != Material.WATER) {
                   b.setType(Material.AIR);
                }
 
-               this.removable = !var4;
+               this.removable = !spew;
             } else {
-               this.entity = l.getWorld().spawnFallingBlock(l, m, d);
-               this.removable = !var5;
+               this.entity = l.getWorld().spawnFallingBlock(l, m.createBlockData());
+               this.removable = !explode;
             }
 
             this.addMetadata();
          }
 
-         public VortexBlock(Entity e, boolean var2, boolean var3, JavaPlugin var4) {
-            this.val$spew = var2;
-            this.val$explode = var3;
-            this.val$plugin = var4;
+         public VortexBlock(Entity e) {
             this.removable = true;
             this.ticker_vertical = 0.0F;
             this.ticker_horisontal = (float)(Math.random() * 2.0 * Math.PI);
@@ -368,7 +360,7 @@ public class Storm extends Hero {
          }
 
          private void addMetadata() {
-            this.entity.setMetadata("vortex", new FixedMetadataValue(this.val$plugin, "protected"));
+            this.entity.setMetadata("vortex", new FixedMetadataValue(plugin, "protected"));
          }
 
          public void remove() {
@@ -376,7 +368,7 @@ public class Storm extends Hero {
                this.entity.remove();
             }
 
-            this.entity.removeMetadata("vortex", this.val$plugin);
+            this.entity.removeMetadata("vortex", plugin);
          }
 
          public HashSet<VortexBlock> tick() {
@@ -385,13 +377,13 @@ public class Storm extends Hero {
             Vector v = new Vector(radius * Math.cos(horisontal), 0.5, radius * Math.sin(horisontal));
             HashSet<VortexBlock> new_blocks = new HashSet<>();
             Block b = this.entity.getLocation().add(v.clone().normalize()).getBlock();
-            if (b.getType() != Material.AIR) {
-               new_blocks.add(new VortexBlock(b.getLocation(), b.getType(), b.getData(), this.val$spew, this.val$explode, this.val$plugin));
+            if (!b.getType().isAir()) {
+               new_blocks.add(new VortexBlock(b.getLocation(), b.getType()));
             }
 
             for (Entity e : this.entity.getNearbyEntities(1.0, 1.0, 1.0)) {
                if (!e.hasMetadata("vortex")) {
-                  new_blocks.add(new VortexBlock(e, this.val$spew, this.val$explode, this.val$plugin));
+                  new_blocks.add(new VortexBlock(e));
                }
             }
 
@@ -427,7 +419,7 @@ public class Storm extends Hero {
 
             for (int i = 0; i < 10; i++) {
                this.checkListSize();
-               VortexBlock vb = new VortexBlock(location, material, data, spew, explode, plugin);
+               VortexBlock vb = new VortexBlock(location, material);
                this.blocks.add(vb);
                clear.add(vb);
             }

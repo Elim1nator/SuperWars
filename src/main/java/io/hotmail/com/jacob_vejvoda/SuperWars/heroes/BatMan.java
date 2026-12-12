@@ -10,7 +10,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
-import org.bukkit.entity.Fish;
+import org.bukkit.entity.FishHook;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -23,7 +23,7 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
-import org.bukkit.event.player.PlayerPickupItemEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -49,7 +49,7 @@ public class BatMan extends Hero {
                Location l = player.getLocation();
                l.setY(l.getY() - 1.0);
                Block f = l.getBlock();
-               if (user.isSneaking() && f.getType().equals(Material.AIR)) {
+               if (user.isSneaking() && f.getType().isAir()) {
                   Vector v = player.getLocation().getDirection().multiply(1);
                   v = v.setY(-0.15);
                   player.setVelocity(v);
@@ -81,13 +81,13 @@ public class BatMan extends Hero {
             User user = game.getPlayerList.get(plugin.getIndex(player));
             if (user.getHero().equals("BatMan") && game.getStarted) {
                try {
-                  if (player.getItemInHand().getType().equals(Material.INK_SACK)
-                     && player.getItemInHand().getItemMeta().getDisplayName().equals("§7Batarang")
+                  if (player.getInventory().getItemInMainHand().getType().equals(Material.INK_SAC)
+                     && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§7Batarang")
                      && event.getAction().equals(Action.RIGHT_CLICK_AIR)
                      && !user.isCooling("batarang")) {
                      this.quickCool(player, "batarang", 2);
                      event.setCancelled(true);
-                     final Item batarang = player.getWorld().dropItem(player.getEyeLocation(), player.getItemInHand());
+                     final Item batarang = player.getWorld().dropItem(player.getEyeLocation(), player.getInventory().getItemInMainHand());
                      batarang.setVelocity(player.getLocation().getDirection().normalize().multiply(3));
                      ItemMeta m = batarang.getItemStack().getItemMeta();
                      m.setDisplayName("§7Thrown Shield");
@@ -106,57 +106,57 @@ public class BatMan extends Hero {
                            batarang.remove();
                         }
                      }, 40L);
-                  } else if (player.getItemInHand().getType().equals(Material.COAL)
-                     && player.getItemInHand().getItemMeta().getDisplayName().equals("§7Smoke Grenade")) {
+                  } else if (player.getInventory().getItemInMainHand().getType().equals(Material.COAL)
+                     && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§7Smoke Grenade")) {
                      if (event.getAction().equals(Action.RIGHT_CLICK_BLOCK) || event.getAction().equals(Action.RIGHT_CLICK_AIR)) {
-                        Item dropped = player.getWorld().dropItem(player.getEyeLocation(), player.getItemInHand());
+                        Item dropped = player.getWorld().dropItem(player.getEyeLocation(), player.getInventory().getItemInMainHand());
                         dropped.setVelocity(player.getLocation().getDirection().normalize().multiply(1));
                         ItemMeta m = dropped.getItemStack().getItemMeta();
                         m.setDisplayName("§7Thrown Grenade");
                         dropped.getItemStack().setItemMeta(m);
                         dropped.getItemStack().setAmount(1);
-                        int amount = player.getItemInHand().getAmount() - 1;
+                        int amount = player.getInventory().getItemInMainHand().getAmount() - 1;
                         if (amount <= 0) {
-                           player.setItemInHand(null);
+                           player.getInventory().setItemInMainHand(null);
                         } else {
-                           player.getItemInHand().setAmount(amount);
+                           player.getInventory().getItemInMainHand().setAmount(amount);
                         }
 
                         explode(5, "smoke", dropped);
                      }
-                  } else if (player.getItemInHand().getType().equals(Material.SLIME_BALL)
-                     && player.getItemInHand().getItemMeta().getDisplayName().equals("§7Frag Grenade")) {
+                  } else if (player.getInventory().getItemInMainHand().getType().equals(Material.SLIME_BALL)
+                     && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§7Frag Grenade")) {
                      if (event.getAction().equals(Action.RIGHT_CLICK_BLOCK) || event.getAction().equals(Action.RIGHT_CLICK_AIR)) {
-                        Item dropped = player.getWorld().dropItem(player.getEyeLocation(), player.getItemInHand());
+                        Item dropped = player.getWorld().dropItem(player.getEyeLocation(), player.getInventory().getItemInMainHand());
                         dropped.setVelocity(player.getLocation().getDirection().normalize().multiply(1));
                         ItemMeta m = dropped.getItemStack().getItemMeta();
                         m.setDisplayName("§7Thrown Grenade");
                         dropped.getItemStack().setItemMeta(m);
                         dropped.getItemStack().setAmount(1);
-                        int amount = player.getItemInHand().getAmount() - 1;
+                        int amount = player.getInventory().getItemInMainHand().getAmount() - 1;
                         if (amount <= 0) {
-                           player.setItemInHand(null);
+                           player.getInventory().setItemInMainHand(null);
                         } else {
-                           player.getItemInHand().setAmount(amount);
+                           player.getInventory().getItemInMainHand().setAmount(amount);
                         }
 
                         explode(5, "frag", dropped);
                      }
                   } else if (event.getAction().equals(Action.RIGHT_CLICK_BLOCK) || event.getAction().equals(Action.RIGHT_CLICK_AIR)) {
-                     if (player.getItemInHand().getType().equals(Material.FEATHER)) {
-                        if (player.getItemInHand().getItemMeta().getDisplayName().equals("§7Bat Wings [§aoff§7]")) {
+                     if (player.getInventory().getItemInMainHand().getType().equals(Material.FEATHER)) {
+                        if (player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§7Bat Wings [§aoff§7]")) {
                            user.setSneaking(true);
-                           ItemMeta m = player.getItemInHand().getItemMeta();
+                           ItemMeta m = player.getInventory().getItemInMainHand().getItemMeta();
                            m.setDisplayName("§7Bat Wings [§aon§7]");
-                           player.getItemInHand().setItemMeta(m);
-                        } else if (player.getItemInHand().getItemMeta().getDisplayName().equals("§7Bat Wings [§aon§7]")) {
+                           player.getInventory().getItemInMainHand().setItemMeta(m);
+                        } else if (player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§7Bat Wings [§aon§7]")) {
                            user.setSneaking(false);
-                           ItemMeta m = player.getItemInHand().getItemMeta();
+                           ItemMeta m = player.getInventory().getItemInMainHand().getItemMeta();
                            m.setDisplayName("§7Bat Wings [§aoff§7]");
-                           player.getItemInHand().setItemMeta(m);
+                           player.getInventory().getItemInMainHand().setItemMeta(m);
                         }
-                     } else if (player.getItemInHand().getTypeId() == 2263
-                        && player.getItemInHand().getItemMeta().getDisplayName().equals("§7Ultrasonic Transmitter")
+                     } else if (player.getInventory().getItemInMainHand().getType() == Material.MUSIC_DISC_STAL
+                        && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§7Ultrasonic Transmitter")
                         && !user.isCooling()
                         && getTarget(player) != null
                         && getTarget(player) instanceof LivingEntity) {
@@ -332,9 +332,8 @@ public class BatMan extends Hero {
    @EventHandler(
       priority = EventPriority.NORMAL
    )
-   public void onPlayerPickupItem(PlayerPickupItemEvent event) {
-      Player player = event.getPlayer();
-      if (plugin.getGame(player) != null) {
+   public void onPlayerPickupItem(EntityPickupItemEvent event) {
+      if (event.getEntity() instanceof Player player && plugin.getGame(player) != null) {
          try {
             Item i = event.getItem();
             ItemStack s = i.getItemStack();
@@ -356,9 +355,9 @@ public class BatMan extends Hero {
          User user = game.getPlayerList.get(plugin.getIndex(player));
          if (user.getHero().equals("BatMan") && game.getStarted) {
             try {
-               if (player.getItemInHand().getType().equals(Material.FISHING_ROD)
-                  && player.getItemInHand().getItemMeta().getDisplayName().equals("§7Grapple Gun")) {
-                  Fish hook = event.getHook();
+               if (player.getInventory().getItemInMainHand().getType().equals(Material.FISHING_ROD)
+                  && player.getInventory().getItemInMainHand().getItemMeta().getDisplayName().equals("§7Grapple Gun")) {
+                  FishHook hook = event.getHook();
                   if (hook.getVelocity().getY() >= 0.0) {
                      this.checkHook(hook);
                   } else if (hook.getVelocity().getX() == 0.0 && hook.getVelocity().getY() <= 0.0 && hook.getVelocity().getZ() == 0.0) {
@@ -371,7 +370,7 @@ public class BatMan extends Hero {
       }
    }
 
-   public void checkHook(final Fish hook) {
+   public void checkHook(final FishHook hook) {
       if (!hook.isDead()) {
          Block b = hook.getLocation().getBlock();
          if (hook.getVelocity().getY() <= 0.0) {
@@ -388,7 +387,7 @@ public class BatMan extends Hero {
                   for (int z = finalZ - radius; z <= finalZ + radius; z++) {
                      Location loc = new Location(hook.getWorld(), x, y, z);
                      Block block = loc.getBlock();
-                     if (!plugin.transBlocks.contains(block.getTypeId())) {
+                     if (!plugin.transBlocks.contains(block.getType())) {
                         hook.setVelocity(new Vector(0, 0, 0));
                         this.hookPull((Entity)hook.getShooter(), hook.getLocation());
                         return;
@@ -398,7 +397,7 @@ public class BatMan extends Hero {
             }
          }
 
-         if (b.getRelative(BlockFace.DOWN).getType().equals(Material.AIR)) {
+         if (b.getRelative(BlockFace.DOWN).getType().isAir()) {
             Bukkit.getServer().getScheduler().scheduleSyncDelayedTask(plugin, new Runnable() {
                @Override
                public void run() {
@@ -422,7 +421,7 @@ public class BatMan extends Hero {
          if (user.getHero().equals("BatMan") && game.getStarted) {
             try {
                if (!user.isCooling("invis")) {
-                  if (!plugin.getConfig().getBoolean("useHeroDisguises")) {
+                  if (!plugin.skins.active()) {
                      player.getInventory().setHelmet(null);
                      player.getInventory().setChestplate(null);
                      player.getInventory().setLeggings(null);
@@ -455,7 +454,7 @@ public class BatMan extends Hero {
             if (plugin.getGame(attacker) != null) {
                SuperWars.Game game = plugin.getGame(attacker);
                String aHero = plugin.getHero(attacker);
-               if (aHero.equals("BatMan") && game.getStarted && attacker.getItemInHand().getType().equals(Material.AIR)) {
+               if (aHero.equals("BatMan") && game.getStarted && attacker.getInventory().getItemInMainHand().getType().isAir()) {
                   event.setDamage(3.5);
                }
             }
@@ -495,7 +494,7 @@ public class BatMan extends Hero {
    }
 
    public ItemStack getTransmiter() {
-      ItemStack trans = new ItemStack(2263, 1);
+      ItemStack trans = new ItemStack(Material.MUSIC_DISC_STAL, 1);
       ItemMeta meta = trans.getItemMeta();
       meta.setDisplayName("§7Ultrasonic Transmitter");
       ArrayList<String> loreList = new ArrayList<>();
@@ -506,7 +505,7 @@ public class BatMan extends Hero {
    }
 
    public ItemStack getBatarang() {
-      ItemStack rang = new ItemStack(Material.INK_SACK);
+      ItemStack rang = new ItemStack(Material.INK_SAC);
       ItemMeta meta = rang.getItemMeta();
       meta.setDisplayName("§7Batarang");
       ArrayList<String> loreList = new ArrayList<>();
@@ -567,8 +566,8 @@ public class BatMan extends Hero {
       SuperWars.Game game = plugin.getGame(player);
       if (game.getStarted) {
          player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 220, 2), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, 220, 3), true);
-         player.addPotionEffect(new PotionEffect(PotionEffectType.DAMAGE_RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 220, 3), true);
+         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 220, (int)(2.0 * plugin.getArmour())), true);
       }
    }
 }
